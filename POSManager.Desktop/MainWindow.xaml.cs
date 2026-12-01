@@ -23,6 +23,8 @@ public partial class MainWindow : Window
     private List<CategoryDto> _categories = [];
     private List<SaleDto> _sales = [];
     private bool _loadingTheme;
+    private decimal _lastSuggestedPaymentAmount;
+    private bool _updatingPaymentAmount;
     private int? _editingProductId;
     private bool _editingQuickAccess;
     private int? _selectedProductId;
@@ -352,9 +354,47 @@ public partial class MainWindow : Window
         SubtotalText.Text = "₦" + Subtotal.ToString("N2");
         TotalText.Text = "₦" + Total.ToString("N2");
         CartCountText.Text = $"{_cart.Sum(x => x.Quantity)} item(s) in cart";
-        if (PaymentAmountBox is not null &&
-            (!decimal.TryParse(PaymentAmountBox.Text, out var amount) || amount <= 0))
-            PaymentAmountBox.Text = Total.ToString("0.00");
+
+        // Keep the suggested tender synchronized with the discounted total.
+        // If a cashier has manually entered a different amount, preserve it.
+        if (PaymentAmountBox is not null)
+        {
+            var currentIsSuggested = !decimal.TryParse(PaymentAmountBox.Text, out var currentAmount)
+                || currentAmount == _lastSuggestedPaymentAmount;
+            if (currentIsSuggested)
+            {
+                _updatingPaymentAmount = true;
+                PaymentAmountBox.Text = Total.ToString("0.00");
+                _lastSuggestedPaymentAmount = Total;
+                _updatingPaymentAmount = false;
+            }
+        }
+        UpdatePaymentBalance();
+    }
+
+    private void PaymentAmountBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!_updatingPaymentAmount)
+            UpdatePaymentBalance();
+    }
+
+    private void SecondaryPaymentAmountBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        UpdatePaymentBalance();
+    }
+
+    private void UpdatePaymentBalance()
+    {
+        if (PaymentBalanceText is null) return;
+        var first = decimal.TryParse(PaymentAmountBox.Text, out var firstAmount) ? firstAmount : 0m;
+        var second = decimal.TryParse(SecondaryPaymentAmountBox.Text, out var secondAmount) ? secondAmount : 0m;
+        var difference = first + second - Total;
+        PaymentBalanceText.Text = difference >= 0
+            ? "Change: ₦" + difference.ToString("N2")
+            : "Remaining: ₦" + Math.Abs(difference).ToString("N2");
+        PaymentBalanceText.Foreground = difference >= 0
+            ? (Brush)FindResource("AccentBrush")
+            : (Brush)FindResource("MutedBrush");
     }
 
     private void DiscountPercentBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateCartSummary();
@@ -363,7 +403,9 @@ public partial class MainWindow : Window
     {
         _cart.Clear();
         DiscountPercentBox.SelectedIndex = 0;
+        _lastSuggestedPaymentAmount = 0m;
         PaymentAmountBox.Text = "0";
+        SecondaryPaymentAmountBox.Text = "0";
         UpdateCartSummary();
     }
 
@@ -375,9 +417,20 @@ public partial class MainWindow : Window
             return;
         }
         var discountAmount = DiscountAmount;
-        if (!decimal.TryParse(PaymentAmountBox.Text, out var paid) || paid <= 0)
+        if (!decimal.TryParse(PaymentAmountBox.Text, out var paid) || paid < 0)
         {
-            MessageBox.Show("Enter the amount received.", "Payment required", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Enter a valid amount received.", "Payment required", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var secondaryPaid = decimal.TryParse(SecondaryPaymentAmountBox.Text, out var parsedSecondary) ? parsedSecondary : 0m;
+        if (paid + secondaryPaid < Total)
+        {
+            MessageBox.Show($"The payment is short by ₦{(Total - paid - secondaryPaid):N2}. Adjust the amount received or add a second payment.", "Insufficient payment", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (paid <= 0 && secondaryPaid <= 0)
+        {
+            MessageBox.Show("Enter an amount for at least one payment method.", "Payment required", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         try
@@ -404,6 +457,7 @@ public partial class MainWindow : Window
                 "Checkout complete", MessageBoxButton.OK, MessageBoxImage.Information);
             _cart.Clear();
             DiscountPercentBox.SelectedIndex = 0;
+            _lastSuggestedPaymentAmount = 0m;
             PaymentAmountBox.Text = "0";
             PaymentReferenceBox.Clear();
             SecondaryPaymentAmountBox.Text = "0";
