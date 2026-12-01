@@ -322,6 +322,7 @@ public partial class MainWindow : Window
             SecondaryPaymentAmountBox.Text = "0";
             UpdateCartSummary();
             await RefreshAllAsync();
+            BarcodeBox.Focus();
         }
         catch (Exception ex) { ShowError(ex); }
     }
