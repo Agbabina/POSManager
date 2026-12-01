@@ -3,6 +3,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using POSManager.Desktop.Models;
@@ -266,10 +267,19 @@ public partial class MainWindow : Window
             var method = (PaymentMethodBox.SelectedItem as ComboBoxItem)?.Tag is string tag
                 ? int.Parse(tag)
                 : Convert.ToInt32((PaymentMethodBox.SelectedItem as ComboBoxItem)?.Tag ?? 1);
+            var payments = new List<CreatePaymentDto>
+            {
+                new(method, paid, NullIfEmpty(PaymentReferenceBox.Text))
+            };
+            if (decimal.TryParse(SecondaryPaymentAmountBox.Text, out var secondaryAmount) && secondaryAmount > 0)
+            {
+                var secondaryMethod = Convert.ToInt32((SecondaryPaymentMethodBox.SelectedItem as ComboBoxItem)?.Tag ?? "2");
+                payments.Add(new CreatePaymentDto(secondaryMethod, secondaryAmount, null));
+            }
             var request = new CreateSaleDto(
                 _cart.Select(x => new CreateSaleItemDto(x.ProductId, x.Quantity)).ToList(),
                 Discount,
-                [new CreatePaymentDto(method, paid, NullIfEmpty(PaymentReferenceBox.Text))]);
+                payments);
             var sale = await _api.CheckoutAsync(request);
             MessageBox.Show(
                 $"Sale completed successfully.\n\nReceipt: {sale.ReceiptNumber}\nTotal: ₦{sale.TotalAmount:N2}\nPaid: ₦{sale.AmountPaid:N2}\nChange: ₦{sale.Change:N2}",
@@ -278,6 +288,7 @@ public partial class MainWindow : Window
             DiscountBox.Text = "0";
             PaymentAmountBox.Text = "0";
             PaymentReferenceBox.Clear();
+            SecondaryPaymentAmountBox.Text = "0";
             UpdateCartSummary();
             await RefreshAllAsync();
         }
@@ -443,6 +454,60 @@ public partial class MainWindow : Window
         var payments = sale.Payments.Select(p => $"{PaymentName(p.Method)}   ₦{p.Amount:N2}");
         var receipt = $"POSMANAGER\nRECEIPT: {sale.ReceiptNumber}\nDATE: {sale.SoldAt:g}\n\n{string.Join("\n", lines)}\n\nSubtotal: ₦{sale.Subtotal:N2}\nDiscount: ₦{sale.DiscountAmount:N2}\nTOTAL: ₦{sale.TotalAmount:N2}\n\nPAYMENTS\n{string.Join("\n", payments)}\nPaid: ₦{sale.AmountPaid:N2}\nChange: ₦{sale.Change:N2}";
         MessageBox.Show(receipt, "Receipt preview", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void PrintReceipt_Click(object sender, RoutedEventArgs e)
+    {
+        if (SalesGrid.SelectedItem is not SaleDto sale)
+        {
+            MessageBox.Show("Select a completed sale first.", "No sale selected", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var document = new FlowDocument
+        {
+            PagePadding = new Thickness(28),
+            FontFamily = new FontFamily("Consolas"),
+            FontSize = 11,
+            ColumnWidth = 360
+        };
+        void AddLine(string value, bool bold = false, double size = 11)
+        {
+            var paragraph = new Paragraph(new Run(value))
+            {
+                Margin = new Thickness(0, 2, 0, 2),
+                FontSize = size,
+                FontWeight = bold ? FontWeights.Bold : FontWeights.Normal
+            };
+            document.Blocks.Add(paragraph);
+        }
+
+        AddLine("             POSMANAGER", true, 16);
+        AddLine("              SALES RECEIPT", true, 11);
+        AddLine("----------------------------------------");
+        AddLine($"Receipt: {sale.ReceiptNumber}");
+        AddLine($"Date:    {sale.SoldAt:g}");
+        AddLine("----------------------------------------");
+        foreach (var item in sale.Items)
+        {
+            AddLine(item.ProductName);
+            AddLine($"  {item.Quantity} x ₦{item.UnitPrice:N2}             ₦{item.LineTotal:N2}");
+        }
+        AddLine("----------------------------------------");
+        AddLine($"Subtotal:                 ₦{sale.Subtotal:N2}");
+        AddLine($"Discount:                  ₦{sale.DiscountAmount:N2}");
+        AddLine($"TOTAL:                    ₦{sale.TotalAmount:N2}", true, 14);
+        AddLine("");
+        foreach (var payment in sale.Payments)
+            AddLine($"{PaymentName(payment.Method)}:                 ₦{payment.Amount:N2}");
+        AddLine($"Paid:                     ₦{sale.AmountPaid:N2}");
+        AddLine($"Change:                   ₦{sale.Change:N2}");
+        AddLine("");
+        AddLine("          THANK YOU. COME AGAIN!", true);
+
+        var dialog = new PrintDialog();
+        if (dialog.ShowDialog() == true)
+            dialog.PrintDocument(((IDocumentPaginatorSource)document).DocumentPaginator, $"POS receipt {sale.ReceiptNumber}");
     }
 
     private static string PaymentName(int method) => method switch
