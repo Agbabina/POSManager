@@ -102,7 +102,7 @@ public sealed class ProductImportController(
         }
 
         var batchId = Guid.NewGuid().ToString("N");
-        importer.AddHistory(new ImportBatchResult(batchId, "Product import", DateTime.UtcNow, createdIds.Count, skipped, createdIds));
+        importer.AddHistory(new ImportBatchResult(batchId, importer.GetPreviewFileName(request.Token), DateTime.UtcNow, createdIds.Count, skipped, createdIds));
         importer.CompletePreview(request.Token);
         return Ok(new { batchId, created = createdIds.Count, skipped, productIds = createdIds, errors });
     }
