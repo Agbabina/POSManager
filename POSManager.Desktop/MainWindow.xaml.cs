@@ -6,6 +6,8 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using POSManager.Desktop.Models;
 using POSManager.Desktop.Services;
 
@@ -15,6 +17,7 @@ public partial class MainWindow : Window
 {
     private readonly PosApiClient _api = new();
     private readonly ObservableCollection<CartLine> _cart = [];
+    private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private List<ProductDto> _products = [];
     private List<CategoryDto> _categories = [];
     private List<SaleDto> _sales = [];
@@ -31,7 +34,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         CartGrid.ItemsSource = _cart;
-        ClockText.Text = DateTime.Now.ToString("ddd, dd MMM  •  h:mm tt");
+        UpdateClock();
+        _clockTimer.Tick += (_, _) => UpdateClock();
+        _clockTimer.Start();
         PaymentAmountBox.Text = "0";
         LoadLocalSettings();
         UpdateCartSummary();
@@ -41,6 +46,18 @@ public partial class MainWindow : Window
     {
         await RefreshAllAsync();
         BarcodeBox.Focus();
+    }
+
+    private void UpdateClock()
+    {
+        if (ClockText is not null)
+            ClockText.Text = DateTime.Now.ToString("ddd, dd MMM  •  h:mm:ss tt");
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _clockTimer.Stop();
+        base.OnClosed(e);
     }
 
     private void LoadLocalSettings()
@@ -174,7 +191,54 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void SearchProduct_Click(object sender, RoutedEventArgs e) => await SearchAndAddAsync();
+    private async void SearchProduct_Click(object sender, RoutedEventArgs e)
+    {
+        if (CashierProductResultsList.SelectedItem is ProductDto selected)
+        {
+            AddToCart(selected);
+            BarcodeBox.Clear();
+            CashierProductResultsList.Visibility = Visibility.Collapsed;
+            BarcodeBox.Focus();
+            return;
+        }
+        await SearchAndAddAsync();
+    }
+
+    private void BarcodeBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (CashierProductResultsList is null || BarcodeBox is null) return;
+        var term = BarcodeBox.Text.Trim();
+        if (term.Length < 2)
+        {
+            CashierProductResultsList.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var matches = _products.Where(p => p.IsActive &&
+            (p.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+             (p.Barcode?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+             (p.PLU?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)))
+            .OrderBy(p => p.Name).Take(50).ToList();
+        CashierProductResultsList.ItemsSource = matches;
+        CashierProductResultsList.Visibility = matches.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (matches.Count > 0) ScannerStatusText.Text = $"{matches.Count} matching product(s) · select one";
+    }
+
+    private void CashierProductResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (CashierProductResultsList.SelectedItem is ProductDto product)
+            ScannerStatusText.Text = $"Selected {product.Name} · {product.QuantityInStock} in stock";
+    }
+
+    private void CashierProductResultsList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (CashierProductResultsList.SelectedItem is ProductDto product)
+        {
+            AddToCart(product);
+            BarcodeBox.Clear();
+            CashierProductResultsList.Visibility = Visibility.Collapsed;
+            BarcodeBox.Focus();
+        }
+    }
 
     private async Task SearchAndAddAsync()
     {
@@ -182,7 +246,31 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(term)) return;
         try
         {
-            ProductDto? product = null;
+            var exact = _products.FirstOrDefault(p => p.IsActive &&
+                (p.Barcode?.Equals(term, StringComparison.OrdinalIgnoreCase) == true ||
+                 p.PLU?.Equals(term, StringComparison.OrdinalIgnoreCase) == true));
+            if (exact is not null)
+            {
+                AddToCart(exact);
+                BarcodeBox.Clear();
+                CashierProductResultsList.Visibility = Visibility.Collapsed;
+                ScannerStatusText.Text = $"Added {exact.Name} · scan next item";
+                BarcodeBox.Focus();
+                return;
+            }
+            var matches = _products.Where(p => p.IsActive &&
+                (p.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                 (p.Barcode?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                 (p.PLU?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)))
+                .OrderBy(p => p.Name).Take(50).ToList();
+            if (matches.Count > 1)
+            {
+                CashierProductResultsList.ItemsSource = matches;
+                CashierProductResultsList.Visibility = Visibility.Visible;
+                ScannerStatusText.Text = $"{matches.Count} matching products · choose the correct item";
+                return;
+            }
+            ProductDto? product = matches.FirstOrDefault();
             if (_products.Any(p => p.IsActive && p.Barcode == term))
                 product = _products.First(p => p.Barcode == term && p.IsActive);
             else
@@ -206,6 +294,7 @@ public partial class MainWindow : Window
             }
             AddToCart(product);
             ScannerStatusText.Text = "Added " + product.Name + " · scan next item";
+            CashierProductResultsList.Visibility = Visibility.Collapsed;
             BarcodeBox.Clear();
             BarcodeBox.Focus();
         }
@@ -718,8 +807,20 @@ public partial class MainWindow : Window
         }
         var lines = sale.Items.Select(i => $"{i.ProductName}  x{i.Quantity}   ₦{i.LineTotal:N2}");
         var payments = sale.Payments.Select(p => $"{PaymentName(p.Method)}   ₦{p.Amount:N2}");
-        var receipt = $"POSMANAGER\nRECEIPT: {sale.ReceiptNumber}\nDATE: {sale.SoldAt:g}\n\n{string.Join("\n", lines)}\n\nSubtotal: ₦{sale.Subtotal:N2}\nDiscount: ₦{sale.DiscountAmount:N2}\nTOTAL: ₦{sale.TotalAmount:N2}\n\nPAYMENTS\n{string.Join("\n", payments)}\nPaid: ₦{sale.AmountPaid:N2}\nChange: ₦{sale.Change:N2}";
-        MessageBox.Show(receipt, "Receipt preview", MessageBoxButton.OK, MessageBoxImage.Information);
+        var receipt = $"                 POSMANAGER\n                 SALES RECEIPT\n========================================\nReceipt: {sale.ReceiptNumber}\nDate:    {sale.SoldAt:g}\n----------------------------------------\n{string.Join("\n", lines)}\n----------------------------------------\nSubtotal: ₦{sale.Subtotal:N2}\nDiscount: ₦{sale.DiscountAmount:N2}\nTOTAL:    ₦{sale.TotalAmount:N2}\n\nPAYMENTS\n{string.Join("\n", payments)}\nPaid:     ₦{sale.AmountPaid:N2}\nChange:   ₦{sale.Change:N2}\n\n          THANK YOU. COME AGAIN!";
+        var preview = new Window { Title = $"Receipt · {sale.ReceiptNumber}", Owner = this, Width = 440, Height = 680, MinWidth = 360, MinHeight = 480, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = (Brush)FindResource("SurfaceBrush") };
+        var layout = new DockPanel { Margin = new Thickness(18) };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var close = new Button { Content = "Close", Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(0, 0, 8, 0) };
+        close.Click += (_, _) => preview.Close();
+        var print = new Button { Content = "Print receipt", Padding = new Thickness(18, 8, 18, 8) };
+        print.Click += (_, _) => PrintSaleReceipt(sale);
+        actions.Children.Add(close); actions.Children.Add(print);
+        DockPanel.SetDock(actions, Dock.Bottom);
+        layout.Children.Add(actions);
+        layout.Children.Add(new TextBox { Text = receipt, IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Consolas"), FontSize = 12, BorderThickness = new Thickness(0), Background = (Brush)FindResource("AppBackgroundBrush"), Padding = new Thickness(14), VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        preview.Content = layout;
+        preview.ShowDialog();
     }
 
     private void PrintReceipt_Click(object sender, RoutedEventArgs e)
@@ -729,7 +830,11 @@ public partial class MainWindow : Window
             MessageBox.Show("Select a completed sale first.", "No sale selected", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        PrintSaleReceipt(sale);
+    }
 
+    private void PrintSaleReceipt(SaleDto sale)
+    {
         var document = new FlowDocument
         {
             PagePadding = new Thickness(28),
@@ -845,6 +950,7 @@ public partial class MainWindow : Window
         };
         if (MainTabs.SelectedIndex >= 0 && MainTabs.SelectedIndex < titles.Length)
         {
+            MainTabs.BeginAnimation(OpacityProperty, new DoubleAnimation(0.78, 1.0, TimeSpan.FromMilliseconds(180)));
             PageTitle.Text = titles[MainTabs.SelectedIndex].Item1;
             PageSubtitle.Text = titles[MainTabs.SelectedIndex].Item2;
             if (MainTabs.SelectedIndex == 0)
