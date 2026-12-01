@@ -167,7 +167,7 @@
                                     <Border Background="{DynamicResource AppBackgroundBrush}" CornerRadius="8" Padding="9" Margin="0,0,0,7">
                                         <Grid><TextBlock Text="BALANCE / CHANGE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="PaymentBalanceText" Text="₦0.00" HorizontalAlignment="Right" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/></Grid>
                                     </Border>
-                                    <Button Content="Complete sale  →" Height="44" MinHeight="44" FontSize="13" Click="Checkout_Click"/>
+                                    <Button Content="Review checkout  ·  Ctrl+B" Height="46" MinHeight="46" FontSize="13" Click="Checkout_Click"/>
                                     </StackPanel>
                                 </ScrollViewer>
                             </Grid>
