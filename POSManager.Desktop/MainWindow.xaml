@@ -101,7 +101,7 @@
                                         <Button Content="Clear" Background="#FEE2E2" Foreground="#B91C1C" Padding="10,7" Click="ClearCart_Click"/>
                                     </StackPanel>
                                 </Grid>
-                                <DataGrid x:Name="CartGrid" Grid.Row="1" SelectionMode="Single" SelectionUnit="FullRow">
+                                <DataGrid x:Name="CartGrid" Grid.Row="1" IsReadOnly="False" CanUserAddRows="False" SelectionMode="Single" SelectionUnit="FullRow">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="ITEM" Binding="{Binding Name}" Width="*"/>
                                         <DataGridTemplateColumn Header="QTY" Width="132">
