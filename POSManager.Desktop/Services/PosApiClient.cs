@@ -104,6 +104,35 @@ public sealed class PosApiClient
         var response = await _http.DeleteAsync($"api/Product/{id}");
         await EnsureSuccess(response);
     }
+    public async Task<ImportPreviewDto> PreviewProductImportAsync(string filePath)
+    {
+        using var form = new MultipartFormDataContent();
+        await using var stream = File.OpenRead(filePath);
+        using var file = new StreamContent(stream);
+        file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
+        form.Add(file, "file", Path.GetFileName(filePath));
+        return await Read<ImportPreviewDto>(await _http.PostAsync("api/products/import/preview", form));
+    }
+    public async Task<ImportPreviewDto> PreviewProductImportTextAsync(string content)
+    {
+        var response = await _http.PostAsJsonAsync("api/products/import/preview-text", new { content, fileName = "products.posm" }, JsonOptions);
+        return await Read<ImportPreviewDto>(response);
+    }
+    public async Task<ImportConfirmResultDto> ConfirmProductImportAsync(string token) =>
+        await Read<ImportConfirmResultDto>(await _http.PostAsJsonAsync("api/products/import/confirm", new { token }, JsonOptions));
+    public Task<List<ImportBatchDto>> GetProductImportHistoryAsync() => GetList<ImportBatchDto>("api/products/import/history");
+    public async Task RollbackProductImportAsync(string batchId)
+    {
+        var response = await _http.PostAsync($"api/products/import/{Uri.EscapeDataString(batchId)}/rollback", null);
+        await EnsureSuccess(response);
+    }
+    public async Task<byte[]> DownloadProductImportErrorsAsync(string token)
+    {
+        using var response = await _http.GetAsync($"api/products/import/preview/{Uri.EscapeDataString(token)}/errors.csv");
+        if (!response.IsSuccessStatusCode) await Read<object>(response);
+        return await response.Content.ReadAsByteArrayAsync();
+    }
+
     public async Task DeleteCategoryAsync(int id)
     {
         var response = await _http.DeleteAsync($"api/Category/{id}");
