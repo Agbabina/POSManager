@@ -216,10 +216,14 @@ public sealed class ProductImportService
         if (content[0].TrimStart().StartsWith("{") || content[0].TrimStart().StartsWith("["))
             return ParsePosm(text);
         var headers = content[0].Split(new[] { '|', '\t', ';' }, StringSplitOptions.TrimEntries);
-        if (headers.Length < 3) throw new InvalidDataException("Text documents must contain a header row separated by |, tabs or semicolons, or valid POSM JSON.");
+        var whitespaceColumns = headers.Length < 3;
+        if (whitespaceColumns) headers = Regex.Split(content[0].Trim(), @"\s{2,}", RegexOptions.None);
+        if (headers.Length < 3) throw new InvalidDataException("Text documents must contain a header row separated by |, tabs, semicolons or aligned columns, or valid POSM JSON.");
         return content.Skip(1).Select(line =>
         {
-            var values = line.Split(new[] { '|', '\t', ';' }, StringSplitOptions.TrimEntries);
+            var values = whitespaceColumns
+                ? Regex.Split(line.Trim(), @"\s{2,}", RegexOptions.None)
+                : line.Split(new[] { '|', '\t', ';' }, StringSplitOptions.TrimEntries);
             var row = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             for (var i = 0; i < headers.Length; i++) row[headers[i]] = i < values.Length ? values[i] : "";
             return row;
