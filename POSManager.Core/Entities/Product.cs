@@ -20,5 +20,7 @@ public class Product
 
     public bool IsActive { get; set; } = true;
 
+    public bool IsQuickAccess { get; set; } = false;
+
     public Category Category { get; set; } = null!;
 }
