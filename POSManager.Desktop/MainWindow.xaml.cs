@@ -71,8 +71,10 @@ public partial class MainWindow : Window
             _api.SetBaseUrl(settings.ApiUrl);
             _loadingTheme = true;
             ThemeBox.SelectedIndex = settings.Theme == "red" ? 1 : 0;
+            FontFamilyBox.SelectedIndex = string.Equals(settings.FontFamily, "Space Grotesk", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
             _loadingTheme = false;
             ApplyTheme(settings.Theme == "red");
+            ApplyInterfaceFont(settings.FontFamily);
         }
         catch { ApplyTheme(false); }
     }
@@ -81,7 +83,8 @@ public partial class MainWindow : Window
     {
         Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
         var theme = ThemeBox.SelectedIndex == 1 ? "red" : "blue";
-        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(new DesktopSettings(_api.BaseUrl, theme)));
+        var fontFamily = FontFamilyBox.SelectedIndex == 1 ? "Space Grotesk" : "Segoe UI";
+        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(new DesktopSettings(_api.BaseUrl, theme, fontFamily)));
     }
 
     private async Task RefreshAllAsync()
@@ -1014,6 +1017,30 @@ public partial class MainWindow : Window
         resources["AccentSoftBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(red ? "#FEF2F2" : "#EFF6FF"));
     }
 
+    private void FontFamilyBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingTheme || FontFamilyBox is null) return;
+        var requested = FontFamilyBox.SelectedIndex == 1 ? "Space Grotesk" : "Segoe UI";
+        ApplyInterfaceFont(requested);
+        try { SaveLocalSettings(); } catch { }
+    }
+
+    private void ApplyInterfaceFont(string requested)
+    {
+        var installed = Fonts.SystemFontFamilies.Any(font =>
+            string.Equals(font.Source, requested, StringComparison.OrdinalIgnoreCase));
+        var effective = installed ? requested : "Segoe UI";
+        Application.Current.Resources["AppFontFamily"] = new FontFamily(effective);
+        if (FontAvailabilityText is not null)
+        {
+            FontAvailabilityText.Text = installed
+                ? $"{requested} is active across the interface."
+                : requested == "Space Grotesk"
+                    ? "Space Grotesk is not installed on this Windows device. Install the font, then select it here. Using Segoe UI for now."
+                    : "Segoe UI is active.";
+        }
+    }
+
     private void NavCashier_Click(object sender, RoutedEventArgs e) => Navigate(0, "Cashier workspace", "Fast checkout. Accurate stock. One connected store.");
     private void NavProducts_Click(object sender, RoutedEventArgs e) => Navigate(1, "Product catalogue", "Manage your products, barcodes, categories and Quick Access.");
     private void NavInventory_Click(object sender, RoutedEventArgs e) => Navigate(2, "Inventory control", "Track stock movement and keep an eye on low-stock products.");
@@ -1052,5 +1079,5 @@ public partial class MainWindow : Window
 
     private static string? NullIfEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     private void ShowError(Exception ex) => MessageBox.Show(ex.Message, "POSManager", MessageBoxButton.OK, MessageBoxImage.Error);
-    private sealed record DesktopSettings(string ApiUrl, string Theme);
+    private sealed record DesktopSettings(string ApiUrl, string Theme, string FontFamily = "Segoe UI");
 }
