@@ -28,8 +28,11 @@ public class InventoryService(IInventoryRepository repository)
 
         if (next < 0) throw new InvalidOperationException("Stock cannot become negative.");
 
-        product.QuantityInStock = next;
         var change = next - previous;
+        if (change == 0)
+            throw new ArgumentException("Stock is already at the requested quantity.");
+
+        product.QuantityInStock = next;
         var movement = new StockMovement
         {
             ProductId = product.Id,
