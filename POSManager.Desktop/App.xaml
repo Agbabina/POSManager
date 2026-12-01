@@ -13,6 +13,7 @@
         <SolidColorBrush x:Key="MutedBrush" Color="#738099"/>
         <SolidColorBrush x:Key="BorderBrush" Color="#E5EAF2"/>
         <SolidColorBrush x:Key="DangerBrush" Color="#DC2626"/>
+        <FontFamily x:Key="AppFontFamily">Segoe UI</FontFamily>
         <Style TargetType="Button">
             <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
             <Setter Property="Foreground" Value="White"/>
@@ -37,6 +38,26 @@
             <Setter Property="FontSize" Value="13"/>
         </Style>
         <Style TargetType="ComboBox"><Setter Property="Padding" Value="8,7"/><Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/><Setter Property="Background" Value="White"/></Style>
+        <Style TargetType="Button">
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="MinHeight" Value="36"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.6"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="MinHeight" Value="36"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        </Style>
         <Style TargetType="DataGrid">
             <Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="BorderThickness" Value="0"/><Setter Property="GridLinesVisibility" Value="Horizontal"/>
