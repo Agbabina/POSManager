@@ -1027,17 +1027,34 @@ public partial class MainWindow : Window
 
     private void ApplyInterfaceFont(string requested)
     {
-        var installed = Fonts.SystemFontFamilies.Any(font =>
-            string.Equals(font.Source, requested, StringComparison.OrdinalIgnoreCase));
-        var effective = installed ? requested : "Segoe UI";
-        Application.Current.Resources["AppFontFamily"] = new FontFamily(effective);
+        const string bundledFontLocation = "./Assets/Fonts/";
+        var appPackUri = new Uri("pack://application:,,,/");
+        var bundledSpaceGrotesk = requested == "Space Grotesk" &&
+            Fonts.GetFontFamilies(appPackUri, bundledFontLocation).Any(font =>
+                font.FamilyNames.Values.Any(name =>
+                    string.Equals(name, "Space Grotesk", StringComparison.OrdinalIgnoreCase)));
+
+        var installed = requested == "Space Grotesk" &&
+            Fonts.SystemFontFamilies.Any(font =>
+                font.FamilyNames.Values.Any(name =>
+                    string.Equals(name, requested, StringComparison.OrdinalIgnoreCase)));
+
+        if (bundledSpaceGrotesk)
+        {
+            Application.Current.Resources["AppFontFamily"] =
+                new FontFamily(appPackUri, bundledFontLocation + "#Space Grotesk");
+        }
+        else
+        {
+            Application.Current.Resources["AppFontFamily"] =
+                new FontFamily(installed ? requested : "Segoe UI");
+        }
+
         if (FontAvailabilityText is not null)
         {
-            FontAvailabilityText.Text = installed
+            FontAvailabilityText.Text = requested != "Space Grotesk" || bundledSpaceGrotesk || installed
                 ? $"{requested} is active across the interface."
-                : requested == "Space Grotesk"
-                    ? "Space Grotesk is not installed on this Windows device. Install the font, then select it here. Using Segoe UI for now."
-                    : "Segoe UI is active.";
+                : "Add the Space Grotesk .ttf or .otf font file to POSManager.Desktop/Assets/Fonts, then restart the app and select it here. Using Segoe UI for now.";
         }
     }
 
