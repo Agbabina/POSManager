@@ -144,7 +144,7 @@
                                 <StackPanel Grid.Column="2" Margin="0,0,8,0"><TextBlock Text="PLU" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><TextBox x:Name="ProductPluBox"/></StackPanel>
                                 <StackPanel Grid.Column="3" Margin="0,0,8,0"><TextBlock Text="Cost price" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><TextBox x:Name="PurchasePriceBox" Text="0"/></StackPanel>
                                 <StackPanel Grid.Column="4" Margin="0,0,8,0"><TextBlock Text="Selling price" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><TextBox x:Name="SellingPriceBox" Text="0"/></StackPanel>
-                                <StackPanel Grid.Column="5" Margin="0,0,8,0"><TextBlock Text="Opening stock" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><TextBox x:Name="OpeningStockBox" Text="0"/></StackPanel>
+                                <StackPanel Grid.Column="5" Margin="0,0,8,0"><TextBlock Text="Opening stock (new product)" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><TextBox x:Name="OpeningStockBox" Text="0"/></StackPanel>
                                 <StackPanel Grid.Column="6" Width="150"><TextBlock Text="Category *" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><ComboBox x:Name="ProductCategoryBox" DisplayMemberPath="Name" SelectedValuePath="Id" Height="38" ToolTip="Choose the category for this product"/></StackPanel>
                                 <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Text="Missing a category? Create one here:" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,10,0,0"/>
                                 <TextBox x:Name="NewCategoryNameBox" Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Margin="0,8,8,0" Height="36" ToolTip="New category name"/>
@@ -214,7 +214,7 @@
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Top" Text="Recent stock movements" FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
                                     <DataGrid x:Name="MovementsGrid">
-                                        <DataGrid.Columns><DataGridTextColumn Header="PRODUCT" Binding="{Binding ProductName}" Width="*"/><DataGridTextColumn Header="TYPE" Binding="{Binding Type}" Width="75"/><DataGridTextColumn Header="CHANGE" Binding="{Binding QuantityChange}" Width="75"/><DataGridTextColumn Header="NEW STOCK" Binding="{Binding NewQuantity}" Width="85"/><DataGridTextColumn Header="DATE" Binding="{Binding CreatedAt, StringFormat={}{0:g}}" Width="130"/></DataGrid.Columns>
+                                        <DataGrid.Columns><DataGridTextColumn Header="PRODUCT" Binding="{Binding ProductName}" Width="*"/><DataGridTextColumn Header="TYPE" Binding="{Binding TypeLabel}" Width="100"/><DataGridTextColumn Header="CHANGE" Binding="{Binding QuantityChangeLabel}" Width="85"/><DataGridTextColumn Header="NEW STOCK" Binding="{Binding NewQuantity}" Width="85"/><DataGridTextColumn Header="DATE" Binding="{Binding CreatedAt, StringFormat={}{0:g}}" Width="130"/></DataGrid.Columns>
                                     </DataGrid>
                                 </DockPanel>
                             </Border>
