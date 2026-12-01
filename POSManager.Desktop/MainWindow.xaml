@@ -26,16 +26,7 @@
                     <TextBlock Text="PREFERENCES" Foreground="#7183A4" FontSize="10" FontWeight="Bold" Margin="24,28,0,10"/>
                     <Button x:Name="NavSettings" Content="⚙   Settings" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavSettings_Click"/>
                 </StackPanel>
-                <Border DockPanel.Dock="Bottom" Margin="14" Padding="14" Background="#1A2B4B" CornerRadius="12">
-                    <StackPanel>
-                        <TextBlock Text="SYSTEM STATUS" Foreground="#91A2C2" FontSize="10" FontWeight="Bold"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
-                            <Ellipse x:Name="ConnectionDot" Width="8" Height="8" Fill="#F59E0B" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="ConnectionText" Text="Connecting..." Foreground="White" FontSize="11" Margin="8,0,0,0"/>
-                        </StackPanel>
-                        <TextBlock Text="Central store database" Foreground="#91A2C2" FontSize="10" Margin="16,5,0,0"/>
-                    </StackPanel>
-                </Border>
+
             </DockPanel>
         </Border>
 
@@ -47,6 +38,12 @@
                     <TextBlock x:Name="PageSubtitle" Text="Fast checkout. Accurate stock. One connected store." FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="10,8" Margin="0,0,10,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="ConnectionDot" Width="8" Height="8" Fill="#F59E0B" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="ConnectionText" Text="Connecting..." Foreground="{DynamicResource TextBrush}" FontSize="10" FontWeight="SemiBold" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
                     <TextBlock Text="CASHIER TERMINAL" Foreground="{DynamicResource MutedBrush}" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,12,0"/>
                     <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="12,8">
                         <TextBlock x:Name="ClockText" Text="Ready" Foreground="{DynamicResource TextBrush}" FontWeight="SemiBold"/>
