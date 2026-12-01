@@ -438,14 +438,13 @@ public partial class MainWindow : Window
             var method = (PaymentMethodBox.SelectedItem as ComboBoxItem)?.Tag is string tag
                 ? int.Parse(tag)
                 : Convert.ToInt32((PaymentMethodBox.SelectedItem as ComboBoxItem)?.Tag ?? 1);
-            var payments = new List<CreatePaymentDto>
-            {
-                new(method, paid, NullIfEmpty(PaymentReferenceBox.Text))
-            };
-            if (decimal.TryParse(SecondaryPaymentAmountBox.Text, out var secondaryAmount) && secondaryAmount > 0)
+            var payments = new List<CreatePaymentDto>();
+            if (paid > 0)
+                payments.Add(new CreatePaymentDto(method, paid, NullIfEmpty(PaymentReferenceBox.Text)));
+            if (secondaryPaid > 0)
             {
                 var secondaryMethod = Convert.ToInt32((SecondaryPaymentMethodBox.SelectedItem as ComboBoxItem)?.Tag ?? "2");
-                payments.Add(new CreatePaymentDto(secondaryMethod, secondaryAmount, null));
+                payments.Add(new CreatePaymentDto(secondaryMethod, secondaryPaid, null));
             }
             var request = new CreateSaleDto(
                 _cart.Select(x => new CreateSaleItemDto(x.ProductId, x.Quantity)).ToList(),
