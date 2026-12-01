@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -36,7 +38,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        CartGrid.ItemsSource = _cart;
+
+        // The cart list binds straight to the collection. CartLine raises change
+        // notifications, so no manual Items.Refresh() is needed anywhere.
+        CartList.ItemsSource = _cart;
+        _cart.CollectionChanged += Cart_CollectionChanged;
+
         UpdateClock();
         _clockTimer.Tick += (_, _) => UpdateClock();
         _clockTimer.Start();
@@ -165,9 +172,9 @@ public partial class MainWindow : Window
         {
             var button = new Button
             {
-                Width = 145,
+                Width = 150,
                 Height = 94,
-                Margin = new Thickness(0, 0, 10, 10),
+                Margin = new Thickness(0, 0, 10, 0),
                 Padding = new Thickness(12),
                 Background = (Brush)FindResource("AccentSoftBrush"),
                 Foreground = (Brush)FindResource("TextBrush"),
@@ -195,6 +202,10 @@ public partial class MainWindow : Window
         BarcodeBox.SelectAll();
     }
 
+    // ---------------------------------------------------------------------
+    // Search / scanning
+    // ---------------------------------------------------------------------
+
     private async void BarcodeBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter)
@@ -202,19 +213,33 @@ public partial class MainWindow : Window
             e.Handled = true;
             await SearchAndAddAsync();
         }
+        else if (e.Key == Key.Down &&
+                 CashierProductResultsList.Visibility == Visibility.Visible &&
+                 CashierProductResultsList.Items.Count > 0)
+        {
+            e.Handled = true;
+            CashierProductResultsList.SelectedIndex = 0;
+            CashierProductResultsList.Focus();
+        }
     }
 
     private async void SearchProduct_Click(object sender, RoutedEventArgs e)
     {
         if (CashierProductResultsList.SelectedItem is ProductDto selected)
         {
-            AddToCart(selected);
-            BarcodeBox.Clear();
-            CashierProductResultsList.Visibility = Visibility.Collapsed;
-            BarcodeBox.Focus();
+            AddFromSearch(selected);
             return;
         }
         await SearchAndAddAsync();
+    }
+
+    private void AddFromSearch(ProductDto product)
+    {
+        AddToCart(product);
+        BarcodeBox.Clear();
+        CashierProductResultsList.Visibility = Visibility.Collapsed;
+        ScannerStatusText.Text = $"Added {product.Name} · scan next item";
+        BarcodeBox.Focus();
     }
 
     private void BarcodeBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -233,7 +258,7 @@ public partial class MainWindow : Window
             .OrderBy(p => p.Name).Take(50).ToList();
         CashierProductResultsList.ItemsSource = matches;
         CashierProductResultsList.Visibility = matches.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (matches.Count > 0) ScannerStatusText.Text = $"{matches.Count} matching product(s) · select one";
+        if (matches.Count > 0) ScannerStatusText.Text = $"{matches.Count} matching product(s) · click one to add";
     }
 
     private void CashierProductResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -242,14 +267,23 @@ public partial class MainWindow : Window
             ScannerStatusText.Text = $"Selected {product.Name} · {product.QuantityInStock} in stock";
     }
 
-    private void CashierProductResultsList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    // One click on a result adds it to the cart.
+    private void CashierProductResultsList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (CashierProductResultsList.SelectedItem is ProductDto product)
+        if (e.OriginalSource is not DependencyObject source) return;
+        if (ItemsControl.ContainerFromElement(CashierProductResultsList, source) is ListBoxItem { DataContext: ProductDto product })
         {
-            AddToCart(product);
-            BarcodeBox.Clear();
-            CashierProductResultsList.Visibility = Visibility.Collapsed;
-            BarcodeBox.Focus();
+            AddFromSearch(product);
+            e.Handled = true;
+        }
+    }
+
+    private void CashierProductResultsList_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && CashierProductResultsList.SelectedItem is ProductDto product)
+        {
+            AddFromSearch(product);
+            e.Handled = true;
         }
     }
 
@@ -264,11 +298,7 @@ public partial class MainWindow : Window
                  p.PLU?.Equals(term, StringComparison.OrdinalIgnoreCase) == true));
             if (exact is not null)
             {
-                AddToCart(exact);
-                BarcodeBox.Clear();
-                CashierProductResultsList.Visibility = Visibility.Collapsed;
-                ScannerStatusText.Text = $"Added {exact.Name} · scan next item";
-                BarcodeBox.Focus();
+                AddFromSearch(exact);
                 return;
             }
             var matches = _products.Where(p => p.IsActive &&
@@ -300,11 +330,7 @@ public partial class MainWindow : Window
                 BarcodeBox.SelectAll();
                 return;
             }
-            AddToCart(product);
-            ScannerStatusText.Text = "Added " + product.Name + " · scan next item";
-            CashierProductResultsList.Visibility = Visibility.Collapsed;
-            BarcodeBox.Clear();
-            BarcodeBox.Focus();
+            AddFromSearch(product);
         }
         catch (Exception ex)
         {
@@ -313,6 +339,25 @@ public partial class MainWindow : Window
             BarcodeBox.Focus();
             BarcodeBox.SelectAll();
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // Cart
+    // ---------------------------------------------------------------------
+
+    private void Cart_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.NewItems is not null)
+            foreach (CartLine line in e.NewItems)
+                line.PropertyChanged += CartLine_PropertyChanged;
+        UpdateCartSummary();
+    }
+
+    private void CartLine_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        // CartLine raises LineTotal right after Quantity changes.
+        if (e.PropertyName == nameof(CartLine.LineTotal))
+            UpdateCartSummary();
     }
 
     private void AddToCart(ProductDto product)
@@ -332,15 +377,14 @@ public partial class MainWindow : Window
                 return;
             }
             existing.Quantity++;
-            var index = _cart.IndexOf(existing);
-            _cart[index] = existing;
+            CartList.ScrollIntoView(existing);
         }
         else
         {
-            _cart.Add(new CartLine { ProductId = product.Id, Name = product.Name, Barcode = product.Barcode, UnitPrice = product.SellingPrice });
+            var line = new CartLine { ProductId = product.Id, Name = product.Name, Barcode = product.Barcode, UnitPrice = product.SellingPrice };
+            _cart.Add(line);
+            CartList.ScrollIntoView(line);
         }
-        CartGrid.Items.Refresh();
-        UpdateCartSummary();
     }
 
     private decimal Subtotal => _cart.Sum(x => x.LineTotal);
@@ -350,10 +394,14 @@ public partial class MainWindow : Window
 
     private void UpdateCartSummary()
     {
-        if (SubtotalText is null || TotalText is null || CartCountText is null) return;
+        // XAML can raise events (e.g. the discount combo) before later controls exist.
+        if (SubtotalText is null || TotalText is null || CartCountText is null ||
+            EmptyCartPanel is null || PaymentBalanceText is null) return;
+
         SubtotalText.Text = "₦" + Subtotal.ToString("N2");
         TotalText.Text = "₦" + Total.ToString("N2");
         CartCountText.Text = $"{_cart.Sum(x => x.Quantity)} item(s) in cart";
+        EmptyCartPanel.Visibility = _cart.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // Keep the suggested tender synchronized with the discounted total.
         // If a cashier has manually entered a different amount, preserve it.
@@ -386,7 +434,7 @@ public partial class MainWindow : Window
 
     private void UpdatePaymentBalance()
     {
-        if (PaymentBalanceText is null) return;
+        if (PaymentBalanceText is null || PaymentAmountBox is null || SecondaryPaymentAmountBox is null) return;
         var first = decimal.TryParse(PaymentAmountBox.Text, out var firstAmount) ? firstAmount : 0m;
         var second = decimal.TryParse(SecondaryPaymentAmountBox.Text, out var secondAmount) ? secondAmount : 0m;
         var difference = first + second - Total;
@@ -408,7 +456,85 @@ public partial class MainWindow : Window
         PaymentAmountBox.Text = "0";
         SecondaryPaymentAmountBox.Text = "0";
         UpdateCartSummary();
+        BarcodeBox.Focus();
     }
+
+    // Per-row controls ------------------------------------------------------
+
+    private void CartLineIncrease_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: CartLine line }) return;
+        var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
+        if (product is null || line.Quantity >= product.QuantityInStock)
+        {
+            MessageBox.Show("There is not enough stock to increase this quantity.", "Stock limit", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        line.Quantity++;
+    }
+
+    private void CartLineDecrease_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: CartLine line }) return;
+        if (line.Quantity <= 1) _cart.Remove(line);
+        else line.Quantity--;
+    }
+
+    private void CartLineRemove_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: CartLine line })
+            _cart.Remove(line);
+        BarcodeBox.Focus();
+    }
+
+    private void CartQuantity_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (sender is TextBox box)
+            box.SelectAll();
+    }
+
+    private void CartQuantity_PreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        e.Handled = e.Text.Any(character => !char.IsDigit(character));
+    }
+
+    private void CartQuantity_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        // Enter commits the typed quantity (focus leaves the box, which triggers LostFocus).
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            BarcodeBox.Focus();
+            BarcodeBox.SelectAll();
+        }
+    }
+
+    private void CartQuantity_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is not TextBox box || box.DataContext is not CartLine line) return;
+
+        if (!int.TryParse(box.Text, out var requestedQuantity))
+        {
+            box.Text = line.Quantity.ToString();
+            return;
+        }
+
+        var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
+        requestedQuantity = Math.Max(1, requestedQuantity);
+
+        if (product is not null && requestedQuantity > product.QuantityInStock)
+        {
+            requestedQuantity = Math.Max(1, product.QuantityInStock);
+            MessageBox.Show($"Only {product.QuantityInStock} unit(s) of {product.Name} are available.", "Stock limit", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        line.Quantity = requestedQuantity;
+        box.Text = line.Quantity.ToString();
+    }
+
+    // ---------------------------------------------------------------------
+    // Checkout
+    // ---------------------------------------------------------------------
 
     private void Checkout_Click(object sender, RoutedEventArgs e)
     {
@@ -438,15 +564,27 @@ public partial class MainWindow : Window
 
     private void UpdateCheckoutChange()
     {
-        var paid = decimal.TryParse(CheckoutPaidBox?.Text, out var amount) ? amount : 0m;
-        var balance = paid + (decimal.TryParse(SecondaryPaymentAmountBox?.Text, out var second) ? second : 0m) - Total;
+        // WPF can fire TextChanged before all XAML controls are initialized.
+        if (CheckoutPaidBox is null || CheckoutChangeText is null)
+            return;
+
+        var paid = decimal.TryParse(CheckoutPaidBox.Text, out var amount)
+            ? amount : 0m;
+
+        var balance = paid +
+            (decimal.TryParse(SecondaryPaymentAmountBox?.Text, out var second) ? second : 0m)
+            - Total;
+
         CheckoutChangeText.Text = balance >= 0
             ? "Change: ₦" + balance.ToString("N2")
             : "Due: ₦" + Math.Abs(balance).ToString("N2");
+
         CheckoutChangeText.Foreground = balance >= 0
             ? (Brush)FindResource("AccentBrush")
             : (Brush)FindResource("MutedBrush");
-        if (CheckoutTotalText is not null) CheckoutTotalText.Text = "₦" + Total.ToString("N2");
+
+        if (CheckoutTotalText is not null)
+            CheckoutTotalText.Text = "₦" + Total.ToString("N2");
     }
 
     private async void ConfirmCheckout_Click(object sender, RoutedEventArgs e)
@@ -514,6 +652,10 @@ public partial class MainWindow : Window
         catch (Exception ex) { ShowError(ex); }
     }
 
+    // ---------------------------------------------------------------------
+    // Products
+    // ---------------------------------------------------------------------
+
     private async void CreateProduct_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(ProductNameBox.Text) || ProductCategoryBox.SelectedValue is null)
@@ -551,11 +693,13 @@ public partial class MainWindow : Window
             _editingQuickAccess = false;
             SaveProductButton.Content = "Save product";
             OpeningStockBox.IsEnabled = true;
+            OpeningStockBox.ToolTip = "Opening quantity for a new product";
             ProductQuickAccessCheck.IsChecked = false;
             ProductNameBox.Clear(); ProductBarcodeBox.Clear(); ProductPluBox.Clear();
             PurchasePriceBox.Text = "0"; SellingPriceBox.Text = "0"; OpeningStockBox.Text = "0";
             await RefreshAllAsync();
             MessageBox.Show(wasEditing ? "Product updated." : "Product created.", "Catalogue updated", MessageBoxButton.OK, MessageBoxImage.Information);
+            ProductNameBox.Focus();
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -689,7 +833,7 @@ public partial class MainWindow : Window
         {
             await _api.SetQuickAccessAsync(product.Id, !product.IsQuickAccess);
             await RefreshAllAsync();
-            var updated = _products.FirstOrDefault(p => p.Id == product.Id);
+            var updated = (ProductsGrid.ItemsSource as IEnumerable<ProductDto>)?.FirstOrDefault(p => p.Id == product.Id);
             if (updated is not null) ProductsGrid.SelectedItem = updated;
             UpdateSelectedProductPanel();
         }
@@ -735,179 +879,21 @@ public partial class MainWindow : Window
             Checkout_Click(sender, new RoutedEventArgs());
             e.Handled = true;
         }
-        else if (e.Key == Key.Escape && BarcodeBox.IsKeyboardFocusWithin)
+        else if (e.Key == Key.Escape)
         {
-            BarcodeBox.Clear();
-            e.Handled = true;
-        }
-    }
-
-    private void IncreaseCartLine_Click(object sender, RoutedEventArgs e)
-    {
-        if (CartGrid.SelectedItem is not CartLine line) return;
-        var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
-        if (product is null || line.Quantity >= product.QuantityInStock)
-        {
-            MessageBox.Show("There is not enough stock to increase this quantity.", "Stock limit", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-        line.Quantity++;
-        CartGrid.Items.Refresh();
-        UpdateCartSummary();
-    }
-
-    private void DecreaseCartLine_Click(object sender, RoutedEventArgs e)
-    {
-        if (CartGrid.SelectedItem is not CartLine line) return;
-        if (line.Quantity <= 1) _cart.Remove(line);
-        else
-        {
-            line.Quantity--;
-            CartGrid.Items.Refresh();
-        }
-        UpdateCartSummary();
-    }
-
-    private void CartLineIncrease_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button { DataContext: CartLine line }) return;
-        var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
-        if (product is null || line.Quantity >= product.QuantityInStock)
-        {
-            MessageBox.Show("There is not enough stock to increase this quantity.", "Stock limit", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-        line.Quantity++;
-        CartGrid.Items.Refresh();
-        UpdateCartSummary();
-    }
-
-    private void CartLineDecrease_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button { DataContext: CartLine line }) return;
-        if (line.Quantity <= 1) _cart.Remove(line);
-        else line.Quantity--;
-        CartGrid.Items.Refresh();
-        UpdateCartSummary();
-    }
-
-    private void CartGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
-    {
-        if (e.EditAction != DataGridEditAction.Commit ||
-            !string.Equals(e.Column.Header?.ToString(), "QTY (DOUBLE-CLICK TO EDIT)", StringComparison.Ordinal) ||
-            e.Row.Item is not CartLine line ||
-            e.EditingElement is not TextBox editor)
-            return;
-
-        if (!int.TryParse(editor.Text, out var requestedQuantity) || requestedQuantity < 1)
-        {
-            requestedQuantity = 1;
-            editor.Text = "1";
-        }
-
-        var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
-        if (product is not null && requestedQuantity > product.QuantityInStock)
-        {
-            requestedQuantity = product.QuantityInStock;
-            editor.Text = requestedQuantity.ToString();
-            MessageBox.Show(
-                $"Only {product.QuantityInStock} unit(s) of {product.Name} are available. Quantity adjusted to available stock.",
-                "Stock limit",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-        }
-
-        line.Quantity = requestedQuantity;
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            CartGrid.Items.Refresh();
-            UpdateCartSummary();
-        }), DispatcherPriority.Background);
-    }
-
-    private void CartQuantity_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
-    {
-        if (sender is TextBox box)
-            box.SelectAll();
-    }
-
-    private void CartQuantity_PreviewTextInput(object sender, TextCompositionEventArgs e)
-    {
-        e.Handled = e.Text.Any(character => !char.IsDigit(character));
-    }
-
-    private void CartQuantity_LostFocus(object sender, RoutedEventArgs e)
-    {
-        if (sender is not TextBox box || box.DataContext is not CartLine line) return;
-
-        if (!int.TryParse(box.Text, out var requestedQuantity))
-        {
-            box.Text = line.Quantity.ToString();
-            return;
-        }
-
-        var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
-        requestedQuantity = Math.Max(1, requestedQuantity);
-
-        if (product is not null && requestedQuantity > product.QuantityInStock)
-        {
-            requestedQuantity = Math.Max(1, product.QuantityInStock);
-            MessageBox.Show($"Only {product.QuantityInStock} unit(s) of {product.Name} are available.", "Stock limit", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-
-        line.Quantity = requestedQuantity;
-        box.Text = line.Quantity.ToString();
-        CartGrid.Items.Refresh();
-        UpdateCartSummary();
-    }
-
-    // Supports the separate selected-line quantity editor in the cashier view.
-    private void SelectedLineQuantityBox_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (sender is not TextBox box || !int.TryParse(box.Text, out var quantity)) return;
-        if (CartGrid?.SelectedItem is not CartLine line) return;
-
-        var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
-        if (quantity < 1) return;
-        if (product is not null && quantity > product.QuantityInStock) return;
-
-        line.Quantity = quantity;
-        CartGrid.Items.Refresh();
-        UpdateCartSummary();
-    }
-
-    private void SelectedLineQuantityBox_PreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter) return;
-        if (sender is TextBox box)
-        {
-            if (int.TryParse(box.Text, out var quantity) &&
-                CartGrid?.SelectedItem is CartLine line)
+            if (CheckoutOverlay.Visibility == Visibility.Visible)
             {
-                var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
-                if (quantity >= 1 && (product is null || quantity <= product.QuantityInStock))
-                {
-                    line.Quantity = quantity;
-                    CartGrid.Items.Refresh();
-                    UpdateCartSummary();
-                }
-                else if (product is not null && quantity > product.QuantityInStock)
-                {
-                    box.Text = line.Quantity.ToString();
-                    MessageBox.Show($"Only {product.QuantityInStock} unit(s) of {product.Name} are available.", "Stock limit", MessageBoxButton.OK, MessageBoxImage.Warning);
-                }
+                CheckoutOverlay.Visibility = Visibility.Collapsed;
+                e.Handled = true;
             }
-            Keyboard.ClearFocus();
+            else if (BarcodeBox.IsKeyboardFocusWithin || CashierProductResultsList.IsKeyboardFocusWithin)
+            {
+                BarcodeBox.Clear();
+                CashierProductResultsList.Visibility = Visibility.Collapsed;
+                BarcodeBox.Focus();
+                e.Handled = true;
+            }
         }
-        e.Handled = true;
-    }
-
-    private void CartGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (FindName("SelectedLineQuantityBox") is TextBox quantityBox)
-            quantityBox.Text = CartGrid.SelectedItem is CartLine line
-                ? line.Quantity.ToString()
-                : string.Empty;
     }
 
     private void CancelProductEdit_Click(object sender, RoutedEventArgs e)
@@ -927,6 +913,10 @@ public partial class MainWindow : Window
         if (_categories.Count > 0) ProductCategoryBox.SelectedIndex = 0;
         ProductNameBox.Focus();
     }
+
+    // ---------------------------------------------------------------------
+    // Inventory
+    // ---------------------------------------------------------------------
 
     private void InventoryProductSearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
@@ -1022,6 +1012,10 @@ public partial class MainWindow : Window
         MovementsGrid.ItemsSource = await _api.GetMovementsAsync();
     }
 
+    // ---------------------------------------------------------------------
+    // Sales + charts
+    // ---------------------------------------------------------------------
+
     private async Task RefreshSalesAsync()
     {
         _sales = await _api.GetSalesAsync();
@@ -1081,8 +1075,12 @@ public partial class MainWindow : Window
             var y = top + plotHeight * grid / 3d;
             canvas.Children.Add(new System.Windows.Shapes.Line
             {
-                X1 = left, X2 = width - right, Y1 = y, Y2 = y,
-                Stroke = (Brush)FindResource("BorderBrush"), StrokeThickness = 1
+                X1 = left,
+                X2 = width - right,
+                Y1 = y,
+                Y2 = y,
+                Stroke = (Brush)FindResource("BorderBrush"),
+                StrokeThickness = 1
             });
         }
 
@@ -1094,8 +1092,10 @@ public partial class MainWindow : Window
         {
             canvas.Children.Add(new System.Windows.Shapes.Line
             {
-                X1 = points[index].X, Y1 = points[index].Y,
-                X2 = points[index + 1].X, Y2 = points[index + 1].Y,
+                X1 = points[index].X,
+                Y1 = points[index].Y,
+                X2 = points[index + 1].X,
+                Y2 = points[index + 1].Y,
                 Stroke = (Brush)FindResource("AccentBrush"),
                 StrokeThickness = 3,
                 StrokeStartLineCap = PenLineCap.Round,
@@ -1108,7 +1108,8 @@ public partial class MainWindow : Window
             var point = points[index];
             var marker = new System.Windows.Shapes.Ellipse
             {
-                Width = 9, Height = 9,
+                Width = 9,
+                Height = 9,
                 Fill = (Brush)FindResource("AccentBrush"),
                 Stroke = (Brush)FindResource("SurfaceBrush"),
                 StrokeThickness = 2,
@@ -1152,12 +1153,10 @@ public partial class MainWindow : Window
         try { await RefreshInventoryAsync(); }
         catch (Exception ex) { ShowError(ex); }
     }
-    private void RemoveCartLine_Click(object sender, RoutedEventArgs e)
-    {
-        if (CartGrid.SelectedItem is not CartLine line) return;
-        _cart.Remove(line);
-        UpdateCartSummary();
-    }
+
+    // ---------------------------------------------------------------------
+    // Receipts
+    // ---------------------------------------------------------------------
 
     private void ViewReceipt_Click(object sender, RoutedEventArgs e)
     {
@@ -1186,7 +1185,7 @@ public partial class MainWindow : Window
         actions.Children.Add(save); actions.Children.Add(close); actions.Children.Add(print);
         DockPanel.SetDock(actions, Dock.Bottom);
         layout.Children.Add(actions);
-        layout.Children.Add(new TextBox { Text = receipt, IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Consolas"), FontSize = 12, BorderThickness = new Thickness(0), Background = (Brush)FindResource("AppBackgroundBrush"), Padding = new Thickness(14), VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        layout.Children.Add(new TextBox { Text = receipt, IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Consolas"), FontSize = 12, BorderThickness = new Thickness(0), Background = (Brush)FindResource("AppBackgroundBrush"), Padding = new Thickness(14), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 0, 0, 12) });
         preview.Content = layout;
         preview.ShowDialog();
     }
@@ -1277,6 +1276,10 @@ public partial class MainWindow : Window
         catch (Exception ex) { ShowError(ex); }
     }
     private async void RefreshAll_Click(object sender, RoutedEventArgs e) => await RefreshAllAsync();
+
+    // ---------------------------------------------------------------------
+    // Settings, theme, navigation
+    // ---------------------------------------------------------------------
 
     private async void SaveConnection_Click(object sender, RoutedEventArgs e)
     {

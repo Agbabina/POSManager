@@ -1,3 +1,5 @@
+using System.ComponentModel;
+
 namespace POSManager.Desktop.Models;
 
 public sealed record ProductDto(int Id, string Name, string? Barcode, string? PLU, decimal PurchasePrice, decimal SellingPrice, int QuantityInStock, int CategoryId, string CategoryName, bool IsActive, bool IsQuickAccess);
@@ -27,12 +29,32 @@ public sealed record StockMovementDto(int Id, int ProductId, string ProductName,
 }
 public sealed record LowStockDto(int ProductId, string ProductName, string? Barcode, int QuantityInStock, int Threshold);
 
-public sealed class CartLine
+/// <summary>
+/// A line in the current sale. Raises change notifications so the cart list
+/// and totals update live without forcing the whole list to rebuild.
+/// </summary>
+public sealed class CartLine : INotifyPropertyChanged
 {
+    private int _quantity = 1;
+
     public int ProductId { get; init; }
     public string Name { get; init; } = "";
     public string? Barcode { get; init; }
     public decimal UnitPrice { get; init; }
-    public int Quantity { get; set; } = 1;
+
+    public int Quantity
+    {
+        get => _quantity;
+        set
+        {
+            if (_quantity == value) return;
+            _quantity = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Quantity)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LineTotal)));
+        }
+    }
+
     public decimal LineTotal => UnitPrice * Quantity;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 }
