@@ -89,7 +89,7 @@
                                         <TextBlock Text="Current sale" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
                                         <TextBlock x:Name="CartCountText" Text="0 items in cart" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
                                     </StackPanel>
-                                    <Button Content="Clear" HorizontalAlignment="Right" VerticalAlignment="Center" Background="#FEE2E2" Foreground="#B91C1C" Padding="12,7" Click="ClearCart_Click"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"><Button Content="Remove" Background="#F1F5F9" Foreground="#475569" Padding="10,7" Margin="0,0,6,0" Click="RemoveCartLine_Click"/><Button Content="Clear" Background="#FEE2E2" Foreground="#B91C1C" Padding="12,7" Click="ClearCart_Click"/></StackPanel>
                                 </Grid>
                                 <DataGrid x:Name="CartGrid" Grid.Row="1" SelectionMode="Single" SelectionUnit="FullRow">
                                     <DataGrid.Columns>
@@ -204,7 +204,7 @@
                 <TabItem Header="Sales">
                     <Border Margin="0,14,0,0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="16">
                         <DockPanel>
-                            <Grid DockPanel.Dock="Top" Margin="0,0,0,12"><StackPanel><TextBlock Text="Sales history" FontSize="18" FontWeight="Bold"/><TextBlock Text="Completed transactions from every connected cashier." Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0"/></StackPanel><Button Content="Refresh sales" HorizontalAlignment="Right" Click="RefreshSales_Click"/></Grid>
+                            <Grid DockPanel.Dock="Top" Margin="0,0,0,12"><StackPanel><TextBlock Text="Sales history" FontSize="18" FontWeight="Bold"/><TextBlock Text="Completed transactions from every connected cashier." Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0"/></StackPanel><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Content="View receipt" Margin="0,0,8,0" Background="#E2E8F0" Foreground="#334155" Click="ViewReceipt_Click"/><Button Content="Refresh sales" Click="RefreshSales_Click"/></StackPanel></Grid>
                             <DataGrid x:Name="SalesGrid">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="RECEIPT" Binding="{Binding ReceiptNumber}" Width="2*"/>
