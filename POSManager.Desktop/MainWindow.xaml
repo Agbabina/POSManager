@@ -174,7 +174,8 @@
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="48"/>
                                             <DataGridTextColumn Header="PRODUCT" Binding="{Binding Name}" Width="2*"/>
-                                            <DataGridTextColumn Header="BARCODE / PLU" Binding="{Binding Barcode}" Width="1.4*"/>
+                                            <DataGridTextColumn Header="BARCODE" Binding="{Binding Barcode}" Width="1.3*"/>
+                                            <DataGridTextColumn Header="PLU" Binding="{Binding PLU}" Width="0.8*"/>
                                             <DataGridTextColumn Header="CATEGORY" Binding="{Binding CategoryName}" Width="1.2*"/>
                                             <DataGridTextColumn Header="SELL PRICE" Binding="{Binding SellingPrice, StringFormat={}{0:N2}}" Width="1.1*"/>
                                             <DataGridTextColumn Header="ON HAND" Binding="{Binding QuantityInStock}" Width="70"/>
