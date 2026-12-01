@@ -37,7 +37,19 @@
                         <Button Content="Preview import" Width="150" Height="38" Click="PreviewFile_Click" Background="#14213D" Foreground="White" BorderThickness="0"/>
                         <Button Content="Download error report" Width="190" Height="38" Margin="10,0,0,0" Click="DownloadErrors_Click" IsEnabled="False" x:Name="DownloadErrorsButton"/>
                     </StackPanel>
-                    <DataGrid Grid.Row="2" x:Name="PreviewGrid" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" Background="White" BorderBrush="#DCE4F0"/>
+                    <DataGrid Grid.Row="2" x:Name="PreviewGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" Background="White" BorderBrush="#DCE4F0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Row" Binding="{Binding Row}" Width="55"/>
+                            <DataGridTextColumn Header="Product" Binding="{Binding Product.Name}" Width="2*"/>
+                            <DataGridTextColumn Header="Barcode" Binding="{Binding Product.Barcode}" Width="*"/>
+                            <DataGridTextColumn Header="Cost" Binding="{Binding Product.PurchasePrice, StringFormat=N2}" Width="90"/>
+                            <DataGridTextColumn Header="Selling price" Binding="{Binding Product.SellingPrice, StringFormat=N2}" Width="105"/>
+                            <DataGridTextColumn Header="Stock" Binding="{Binding Product.QuantityInStock}" Width="70"/>
+                            <DataGridTextColumn Header="Category" Binding="{Binding Product.Category}" Width="*"/>
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90"/>
+                            <DataGridTextColumn Header="Issue" Binding="{Binding Error}" Width="2*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
                 </Grid>
             </TabItem>
             <TabItem Header="Custom POSM format">
