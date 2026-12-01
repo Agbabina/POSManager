@@ -311,11 +311,18 @@
                                     <StackPanel Grid.Column="4"><TextBlock Text="TOP PRODUCT" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="SalesTopProductText" Text="—" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,7,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
                                 </Grid>
                             </Border>
-                            <Border DockPanel.Dock="Top" Background="{DynamicResource AppBackgroundBrush}" CornerRadius="10" Padding="12" Margin="0,0,0,12" Height="175">
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Top" Text="REVENUE TREND · LAST 7 DAYS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
-                                    <StackPanel x:Name="SalesChartPanel" Orientation="Horizontal" HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Height="125"/>
-                                </DockPanel>
+                            <Border DockPanel.Dock="Top" Background="{DynamicResource AppBackgroundBrush}" CornerRadius="10" Padding="12" Margin="0,0,0,12" Height="245">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="REVENUE · LAST 7 DAYS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,6"/>
+                                        <Canvas x:Name="RevenueLineChart" Height="185" SizeChanged="SalesChartCanvas_SizeChanged"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="UNITS SOLD · LAST 7 DAYS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,6"/>
+                                        <Canvas x:Name="UnitsLineChart" Height="185" SizeChanged="SalesChartCanvas_SizeChanged"/>
+                                    </StackPanel>
+                                </Grid>
                             </Border>
                             <DataGrid x:Name="SalesGrid">
                                 <DataGrid.Columns>
