@@ -1,12 +1,251 @@
-﻿<Window x:Class="POSManager.Desktop.MainWindow"
+<Window x:Class="POSManager.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:POSManager.Desktop"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="POSManager | Store Operations" Height="850" Width="1450"
+        MinHeight="720" MinWidth="1120" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AppBackgroundBrush}" FontFamily="Segoe UI"
+        Loaded="Window_Loaded">
     <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="236"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top" Margin="22,26,22,24">
+                    <Border Width="42" Height="42" CornerRadius="13" Background="{DynamicResource AccentBrush}" HorizontalAlignment="Left">
+                        <TextBlock Text="P" Foreground="White" FontSize="25" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="POSMANAGER" Foreground="White" FontSize="18" FontWeight="Bold" Margin="0,15,0,2"/>
+                    <TextBlock Text="STORE OPERATIONS" Foreground="#91A2C2" FontSize="10" FontWeight="SemiBold" CharacterSpacing="160"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="WORKSPACE" Foreground="#7183A4" FontSize="10" FontWeight="Bold" Margin="24,0,0,10"/>
+                    <Button x:Name="NavCashier" Content="▦   Cashier / Checkout" HorizontalContentAlignment="Left" Margin="12,2" Background="#263A5E" Click="NavCashier_Click"/>
+                    <Button Content="▤   Products" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavProducts_Click"/>
+                    <Button Content="▧   Inventory" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavInventory_Click"/>
+                    <Button Content="▥   Sales history" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavSales_Click"/>
+                    <TextBlock Text="PREFERENCES" Foreground="#7183A4" FontSize="10" FontWeight="Bold" Margin="24,28,0,10"/>
+                    <Button Content="⚙   Settings" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavSettings_Click"/>
+                </StackPanel>
+                <Border DockPanel.Dock="Bottom" Margin="14" Padding="14" Background="#1A2B4B" CornerRadius="12">
+                    <StackPanel>
+                        <TextBlock Text="SYSTEM STATUS" Foreground="#91A2C2" FontSize="10" FontWeight="Bold"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
+                            <Ellipse x:Name="ConnectionDot" Width="8" Height="8" Fill="#F59E0B" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="ConnectionText" Text="Connecting..." Foreground="White" FontSize="11" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock Text="Central store database" Foreground="#91A2C2" FontSize="10" Margin="16,5,0,0"/>
+                    </StackPanel>
+                </Border>
+            </DockPanel>
+        </Border>
 
+        <Grid Grid.Column="1" Margin="28,22,28,24">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Grid Grid.Row="0" Margin="0,0,0,20">
+                <StackPanel>
+                    <TextBlock x:Name="PageTitle" Text="Cashier workspace" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                    <TextBlock x:Name="PageSubtitle" Text="Fast checkout. Accurate stock. One connected store." FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="CASHIER TERMINAL" Foreground="{DynamicResource MutedBrush}" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="12,8">
+                        <TextBlock x:Name="ClockText" Text="Ready" Foreground="{DynamicResource TextBrush}" FontWeight="SemiBold"/>
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <TabControl x:Name="MainTabs" Grid.Row="1" Background="Transparent" BorderThickness="0" SelectionChanged="MainTabs_SelectionChanged">
+                <TabItem Header="Cashier">
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="1.55*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="0.95*"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <Border Grid.Row="0" Grid.ColumnSpan="3" Background="{DynamicResource SurfaceBrush}" CornerRadius="13" Padding="16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="SCAN OR FIND A PRODUCT" Foreground="{DynamicResource MutedBrush}" FontSize="10" FontWeight="Bold" Margin="0,0,0,8"/>
+                                    <TextBox x:Name="BarcodeBox" Height="43" FontSize="15" ToolTip="Scan barcode or type a product name" KeyDown="BarcodeBox_KeyDown"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Add product" Margin="12,22,0,0" Width="118" Click="SearchProduct_Click"/>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="13" Padding="16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                                    <TextBlock Text="Quick Access" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                                    <TextBlock Text="Your fastest-moving products, one tap away" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <WrapPanel x:Name="QuickAccessPanel"/>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Row="1" Grid.Column="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="13" Padding="16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                            <Grid>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="Current sale" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                                        <TextBlock x:Name="CartCountText" Text="0 items in cart" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <Button Content="Clear" HorizontalAlignment="Right" VerticalAlignment="Center" Background="#FEE2E2" Foreground="#B91C1C" Padding="12,7" Click="ClearCart_Click"/>
+                                </Grid>
+                                <DataGrid x:Name="CartGrid" Grid.Row="1" SelectionMode="Single" SelectionUnit="FullRow">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="ITEM" Binding="{Binding Name}" Width="*"/>
+                                        <DataGridTextColumn Header="QTY" Binding="{Binding Quantity}" Width="48"/>
+                                        <DataGridTextColumn Header="PRICE" Binding="{Binding LineTotal, StringFormat={}{0:N2}}" Width="88"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <StackPanel Grid.Row="2" Margin="0,14,0,0">
+                                    <Grid Margin="0,0,0,8"><TextBlock Text="Subtotal" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="SubtotalText" Text="₦0.00" HorizontalAlignment="Right" FontWeight="SemiBold"/></Grid>
+                                    <Grid Margin="0,0,0,10"><TextBlock Text="Discount (₦)" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/><TextBox x:Name="DiscountBox" Width="110" HorizontalAlignment="Right" Text="0" TextChanged="DiscountBox_TextChanged"/></Grid>
+                                    <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="10" Padding="13" Margin="0,0,0,12">
+                                        <Grid><TextBlock Text="TOTAL DUE" Foreground="{DynamicResource AccentBrush}" FontWeight="Bold" FontSize="11" VerticalAlignment="Center"/><TextBlock x:Name="TotalText" Text="₦0.00" Foreground="{DynamicResource AccentBrush}" FontSize="22" FontWeight="Bold" HorizontalAlignment="Right"/></Grid>
+                                    </Border>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <ComboBox x:Name="PaymentMethodBox" SelectedIndex="0" Height="38">
+                                            <ComboBoxItem Content="Cash" Tag="1"/><ComboBoxItem Content="Transfer" Tag="2"/><ComboBoxItem Content="Card" Tag="3"/>
+                                        </ComboBox>
+                                        <TextBox x:Name="PaymentAmountBox" Grid.Column="2" Height="38" Text="0" ToolTip="Amount received"/>
+                                    </Grid>
+                                    <TextBox x:Name="PaymentReferenceBox" Margin="0,8,0,10" Height="36" ToolTip="Payment reference (optional)" />
+                                    <Button Content="Complete sale  →" Height="47" FontSize="14" Click="Checkout_Click"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="Products">
+                    <Grid Margin="0,14,0,0">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Product name *" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><TextBox x:Name="ProductNameBox"/></StackPanel>
+                                <StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock Text="Barcode" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><TextBox x:Name="ProductBarcodeBox"/></StackPanel>
+                                <StackPanel Grid.Column="2" Margin="0,0,8,0"><TextBlock Text="PLU" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><TextBox x:Name="ProductPluBox"/></StackPanel>
+                                <StackPanel Grid.Column="3" Margin="0,0,8,0"><TextBlock Text="Cost price" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><TextBox x:Name="PurchasePriceBox" Text="0"/></StackPanel>
+                                <StackPanel Grid.Column="4" Margin="0,0,8,0"><TextBlock Text="Selling price" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><TextBox x:Name="SellingPriceBox" Text="0"/></StackPanel>
+                                <StackPanel Grid.Column="5" Margin="0,0,8,0"><TextBlock Text="Opening stock" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><TextBox x:Name="OpeningStockBox" Text="0"/></StackPanel>
+                                <StackPanel Grid.Column="6" Width="150"><TextBlock Text="Category" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><ComboBox x:Name="ProductCategoryBox" DisplayMemberPath="Name" SelectedValuePath="Id" Height="38"/></StackPanel>
+                                <Button Grid.Column="6" Content="Save product" Margin="0,66,0,0" VerticalAlignment="Top" Click="CreateProduct_Click"/>
+                            </Grid>
+                        </Border>
+                        <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+                                    <TextBlock Text="Product catalogue" FontSize="17" FontWeight="Bold"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <TextBox x:Name="ProductFilterBox" Width="230" ToolTip="Filter loaded products" TextChanged="ProductFilterBox_TextChanged"/>
+                                        <Button Content="Refresh" Margin="8,0,0,0" Click="RefreshAll_Click"/>
+                                        <Button Content="Toggle quick access" Margin="8,0,0,0" Click="ToggleQuickAccess_Click"/>
+                                        <Button Content="Deactivate" Margin="8,0,0,0" Background="#FEE2E2" Foreground="#B91C1C" Click="DeactivateProduct_Click"/>
+                                    </StackPanel>
+                                </Grid>
+                                <DataGrid x:Name="ProductsGrid" SelectionMode="Single">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="55"/>
+                                        <DataGridTextColumn Header="PRODUCT" Binding="{Binding Name}" Width="2*"/>
+                                        <DataGridTextColumn Header="BARCODE" Binding="{Binding Barcode}" Width="1.4*"/>
+                                        <DataGridTextColumn Header="CATEGORY" Binding="{Binding CategoryName}" Width="1.2*"/>
+                                        <DataGridTextColumn Header="SELLING PRICE" Binding="{Binding SellingPrice, StringFormat={}{0:N2}}" Width="1.1*"/>
+                                        <DataGridTextColumn Header="STOCK" Binding="{Binding QuantityInStock}" Width="70"/>
+                                        <DataGridCheckBoxColumn Header="QUICK" Binding="{Binding IsQuickAccess}" Width="65"/>
+                                        <DataGridCheckBoxColumn Header="ACTIVE" Binding="{Binding IsActive}" Width="65"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="Inventory">
+                    <Grid Margin="0,14,0,0">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="1.9*"/></Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="18">
+                            <StackPanel>
+                                <TextBlock Text="Stock movement" FontSize="18" FontWeight="Bold"/>
+                                <TextBlock Text="Record stock received, issued or counted." Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,4,0,18"/>
+                                <TextBlock Text="Product" FontWeight="SemiBold" FontSize="11"/><ComboBox x:Name="InventoryProductBox" DisplayMemberPath="Name" SelectedValuePath="Id" Margin="0,6,0,14" Height="39"/>
+                                <TextBlock Text="Movement type" FontWeight="SemiBold" FontSize="11"/><ComboBox x:Name="MovementTypeBox" SelectedIndex="0" Margin="0,6,0,14" Height="39"><ComboBoxItem Content="Stock in" Tag="1"/><ComboBoxItem Content="Stock out" Tag="2"/><ComboBoxItem Content="Set stock count" Tag="3"/></ComboBox>
+                                <TextBlock Text="Quantity" FontWeight="SemiBold" FontSize="11"/><TextBox x:Name="MovementQuantityBox" Text="1" Margin="0,6,0,14"/>
+                                <TextBlock Text="Note (optional)" FontWeight="SemiBold" FontSize="11"/><TextBox x:Name="MovementNoteBox" Height="70" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,6,0,18"/>
+                                <Button Content="Save stock movement" Height="44" Click="AdjustStock_Click"/>
+                                <TextBlock Text="For 'Set stock count', enter the new total stock quantity, not the difference." Foreground="{DynamicResource MutedBrush}" FontSize="10" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Grid Grid.Column="2">
+                            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="12"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
+                                <DockPanel>
+                                    <Grid DockPanel.Dock="Top" Margin="0,0,0,10"><TextBlock Text="Low stock watch" FontSize="16" FontWeight="Bold"/><Button Content="Refresh" HorizontalAlignment="Right" Click="RefreshInventory_Click"/></Grid>
+                                    <DataGrid x:Name="LowStockGrid">
+                                        <DataGrid.Columns><DataGridTextColumn Header="PRODUCT" Binding="{Binding ProductName}" Width="*"/><DataGridTextColumn Header="BARCODE" Binding="{Binding Barcode}" Width="1.2*"/><DataGridTextColumn Header="ON HAND" Binding="{Binding QuantityInStock}" Width="90"/></DataGrid.Columns>
+                                    </DataGrid>
+                                </DockPanel>
+                            </Border>
+                            <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="Recent stock movements" FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
+                                    <DataGrid x:Name="MovementsGrid">
+                                        <DataGrid.Columns><DataGridTextColumn Header="PRODUCT" Binding="{Binding ProductName}" Width="*"/><DataGridTextColumn Header="TYPE" Binding="{Binding Type}" Width="75"/><DataGridTextColumn Header="CHANGE" Binding="{Binding QuantityChange}" Width="75"/><DataGridTextColumn Header="NEW STOCK" Binding="{Binding NewQuantity}" Width="85"/><DataGridTextColumn Header="DATE" Binding="{Binding CreatedAt, StringFormat={}{0:g}}" Width="130"/></DataGrid.Columns>
+                                    </DataGrid>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="Sales">
+                    <Border Margin="0,14,0,0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="16">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Top" Margin="0,0,0,12"><StackPanel><TextBlock Text="Sales history" FontSize="18" FontWeight="Bold"/><TextBlock Text="Completed transactions from every connected cashier." Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0"/></StackPanel><Button Content="Refresh sales" HorizontalAlignment="Right" Click="RefreshSales_Click"/></Grid>
+                            <DataGrid x:Name="SalesGrid">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="RECEIPT" Binding="{Binding ReceiptNumber}" Width="2*"/>
+                                    <DataGridTextColumn Header="DATE" Binding="{Binding SoldAt, StringFormat={}{0:g}}" Width="1.4*"/>
+                                    <DataGridTextColumn Header="ITEMS" Binding="{Binding Items.Count}" Width="70"/>
+                                    <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalAmount, StringFormat={}{0:N2}}" Width="1.2*"/>
+                                    <DataGridTextColumn Header="PAID" Binding="{Binding AmountPaid, StringFormat={}{0:N2}}" Width="1.2*"/>
+                                    <DataGridTextColumn Header="CHANGE" Binding="{Binding Change, StringFormat={}{0:N2}}" Width="1.2*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                </TabItem>
+
+                <TabItem Header="Settings">
+                    <Grid Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="22">
+                            <StackPanel>
+                                <TextBlock Text="Connection" FontSize="18" FontWeight="Bold"/>
+                                <TextBlock Text="Point this terminal at the computer hosting the POS API. On the host laptop, use localhost. On the second laptop, use the host laptop's LAN IP." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,6,0,18"/>
+                                <TextBlock Text="API base address" FontWeight="SemiBold" FontSize="11"/>
+                                <TextBox x:Name="ApiUrlBox" Text="http://127.0.0.1:5080/" Margin="0,7,0,14"/>
+                                <Button Content="Save connection & test" Height="43" HorizontalAlignment="Left" Click="SaveConnection_Click"/>
+                                <TextBlock x:Name="SettingsConnectionText" Text="Not tested" Foreground="{DynamicResource MutedBrush}" Margin="0,12,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="22">
+                            <StackPanel>
+                                <TextBlock Text="Appearance" FontSize="18" FontWeight="Bold"/>
+                                <TextBlock Text="Choose the accent colour used across this terminal." Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,6,0,18"/>
+                                <TextBlock Text="Accent theme" FontWeight="SemiBold" FontSize="11"/>
+                                <ComboBox x:Name="ThemeBox" SelectedIndex="0" Margin="0,7,0,16" Height="40" SelectionChanged="ThemeBox_SelectionChanged"><ComboBoxItem Content="Ocean blue"/><ComboBoxItem Content="Ruby red"/></ComboBox>
+                                <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="10" Padding="16">
+                                    <StackPanel><TextBlock Text="LIVE PREVIEW" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold"/><TextBlock Text="Your store. Your workflow." Foreground="{DynamicResource TextBrush}" FontSize="17" FontWeight="Bold" Margin="0,5,0,0"/><TextBlock Text="Theme changes apply immediately on this device." Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0"/></StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+        </Grid>
     </Grid>
 </Window>
