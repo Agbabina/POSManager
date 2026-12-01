@@ -209,7 +209,13 @@ public partial class MainWindow : Window
             BarcodeBox.Clear();
             BarcodeBox.Focus();
         }
-        catch (Exception ex) { ShowError(ex); }
+        catch (Exception ex)
+        {
+            ScannerStatusText.Text = "Scan failed · check connection and barcode";
+            ShowError(ex);
+            BarcodeBox.Focus();
+            BarcodeBox.SelectAll();
+        }
     }
 
     private void AddToCart(ProductDto product)
@@ -510,6 +516,13 @@ public partial class MainWindow : Window
             s.ReceiptNumber.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
+    private void ManageQuickAccess_Click(object sender, RoutedEventArgs e)
+    {
+        Navigate(1, "Product catalogue", "Select a product and add or remove it from cashier Quick Access.");
+        if (ProductsGrid.Items.Count > 0 && ProductsGrid.SelectedItem is null) ProductsGrid.SelectedIndex = 0;
+        UpdateSelectedProductPanel();
+    }
+
     private void ProductsGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (ProductsGrid.SelectedItem is ProductDto)
@@ -766,6 +779,10 @@ public partial class MainWindow : Window
         {
             PageTitle.Text = titles[MainTabs.SelectedIndex].Item1;
             PageSubtitle.Text = titles[MainTabs.SelectedIndex].Item2;
+            if (MainTabs.SelectedIndex == 0)
+                Dispatcher.BeginInvoke(() => BarcodeBox.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+            if (MainTabs.SelectedIndex == 1)
+                UpdateSelectedProductPanel();
         }
     }
 
