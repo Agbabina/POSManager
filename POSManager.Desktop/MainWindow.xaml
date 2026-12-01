@@ -202,7 +202,8 @@
                                             <StackPanel>
                                                 <TextBlock Text="STOCK POSITION" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
                                                 <TextBlock x:Name="SelectedStockText" Text="0 units" FontSize="22" FontWeight="Bold" Margin="0,5,0,0"/>
-                                                <TextBlock x:Name="SelectedStockValueText" Text="Stock value: ₦0.00" FontSize="10" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
+                                                <TextBlock x:Name="SelectedStockValueText" Text="Stock cost value: ₦0.00" FontSize="10" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
+                                                <TextBlock x:Name="SelectedRetailValueText" Text="Potential retail value: ₦0.00" FontSize="10" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
                                                 <TextBlock x:Name="SelectedStockStatusText" Text="Select a product to inspect stock" FontSize="10" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,0"/>
                                             </StackPanel>
                                         </Border>
