@@ -331,8 +331,9 @@ public partial class MainWindow : Window
     }
 
     private decimal Subtotal => _cart.Sum(x => x.LineTotal);
-    private decimal Discount => decimal.TryParse(DiscountBox.Text, out var value) ? Math.Max(0, value) : 0;
-    private decimal Total => Math.Max(0, Subtotal - Discount);
+    private decimal DiscountPercent => (DiscountPercentBox.SelectedItem as ComboBoxItem)?.Content?.ToString()?.TrimEnd('%') is string value && decimal.TryParse(value, out var percent) ? percent : 0;
+    private decimal DiscountAmount => decimal.Round(Subtotal * DiscountPercent / 100m, 2);
+    private decimal Total => Math.Max(0, Subtotal - DiscountAmount);
 
     private void UpdateCartSummary()
     {
@@ -345,12 +346,12 @@ public partial class MainWindow : Window
             PaymentAmountBox.Text = Total.ToString("0.00");
     }
 
-    private void DiscountBox_TextChanged(object sender, TextChangedEventArgs e) => UpdateCartSummary();
+    private void DiscountPercentBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateCartSummary();
 
     private void ClearCart_Click(object sender, RoutedEventArgs e)
     {
         _cart.Clear();
-        DiscountBox.Text = "0";
+        DiscountPercentBox.SelectedIndex = 0;
         PaymentAmountBox.Text = "0";
         UpdateCartSummary();
     }
@@ -362,16 +363,7 @@ public partial class MainWindow : Window
             MessageBox.Show("Add at least one product before checkout.", "Empty cart", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        if (!decimal.TryParse(DiscountBox.Text, out var discountAmount) || discountAmount < 0)
-        {
-            MessageBox.Show("Enter a valid non-negative discount amount.", "Invalid discount", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-        if (discountAmount > Subtotal)
-        {
-            MessageBox.Show("Discount cannot be greater than the subtotal.", "Invalid discount", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
+        var discountAmount = DiscountAmount;
         if (!decimal.TryParse(PaymentAmountBox.Text, out var paid) || paid <= 0)
         {
             MessageBox.Show("Enter the amount received.", "Payment required", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -400,7 +392,7 @@ public partial class MainWindow : Window
                 $"Sale completed successfully.\n\nReceipt: {sale.ReceiptNumber}\nTotal: ₦{sale.TotalAmount:N2}\nPaid: ₦{sale.AmountPaid:N2}\nChange: ₦{sale.Change:N2}",
                 "Checkout complete", MessageBoxButton.OK, MessageBoxImage.Information);
             _cart.Clear();
-            DiscountBox.Text = "0";
+            DiscountPercentBox.SelectedIndex = 0;
             PaymentAmountBox.Text = "0";
             PaymentReferenceBox.Clear();
             SecondaryPaymentAmountBox.Text = "0";
@@ -660,6 +652,43 @@ public partial class MainWindow : Window
         UpdateCartSummary();
     }
 
+    private void CartLineIncrease_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: CartLine line }) return;
+        var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
+        if (product is null || line.Quantity >= product.QuantityInStock)
+        {
+            MessageBox.Show("There is not enough stock to increase this quantity.", "Stock limit", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        line.Quantity++;
+        CartGrid.Items.Refresh();
+        UpdateCartSummary();
+    }
+
+    private void CartLineDecrease_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: CartLine line }) return;
+        if (line.Quantity <= 1) _cart.Remove(line);
+        else line.Quantity--;
+        CartGrid.Items.Refresh();
+        UpdateCartSummary();
+    }
+
+    private void CartQuantity_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is not TextBox box || box.DataContext is not CartLine line) return;
+        var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
+        if (line.Quantity < 1) line.Quantity = 1;
+        if (product is not null && line.Quantity > product.QuantityInStock)
+        {
+            line.Quantity = product.QuantityInStock;
+            MessageBox.Show($"Only {product.QuantityInStock} unit(s) of {product.Name} are available.", "Stock limit", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        CartGrid.Items.Refresh();
+        UpdateCartSummary();
+    }
+
     private void CancelProductEdit_Click(object sender, RoutedEventArgs e)
     {
         _editingProductId = null;
@@ -780,6 +809,66 @@ public partial class MainWindow : Window
         SalesTotalText.Text = "₦" + revenue.ToString("N2");
         SalesCountText.Text = _sales.Count.ToString("N0");
         SalesAverageText.Text = "₦" + (_sales.Count == 0 ? 0 : revenue / _sales.Count).ToString("N2");
+        var soldItems = _sales.SelectMany(s => s.Items).ToList();
+        SalesUnitsText.Text = soldItems.Sum(i => i.Quantity).ToString("N0");
+        var topProduct = soldItems.GroupBy(i => i.ProductName)
+            .Select(g => new { Name = g.Key, Quantity = g.Sum(i => i.Quantity) })
+            .OrderByDescending(g => g.Quantity).FirstOrDefault();
+        SalesTopProductText.Text = topProduct is null ? "—" : $"{topProduct.Name} ({topProduct.Quantity})";
+        BuildSalesChart();
+    }
+
+    private void BuildSalesChart()
+    {
+        SalesChartPanel.Children.Clear();
+        var days = Enumerable.Range(0, 7)
+            .Select(offset => DateTime.Today.AddDays(offset - 6))
+            .ToList();
+        var values = days.Select(day => _sales
+            .Where(s => s.SoldAt.ToLocalTime().Date == day.Date)
+            .Sum(s => s.TotalAmount)).ToList();
+        var max = Math.Max(1m, values.Max());
+        for (var index = 0; index < days.Count; index++)
+        {
+            var revenueForDay = values[index];
+            var column = new StackPanel
+            {
+                Width = 72,
+                Height = 122,
+                Margin = new Thickness(3, 0, 3, 0),
+                VerticalAlignment = VerticalAlignment.Bottom,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+            column.Children.Add(new TextBlock
+            {
+                Text = revenueForDay == 0 ? "₦0" : revenueForDay.ToString("₦#,##0"),
+                FontSize = 9,
+                Foreground = (Brush)FindResource("MutedBrush"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 3)
+            });
+            var barArea = new Grid { Height = 88, VerticalAlignment = VerticalAlignment.Bottom };
+            barArea.Children.Add(new Border
+            {
+                Width = 25,
+                Height = Math.Max(4, 78 * (double)(revenueForDay / max)),
+                Background = (Brush)FindResource("AccentBrush"),
+                CornerRadius = new CornerRadius(5, 5, 1, 1),
+                VerticalAlignment = VerticalAlignment.Bottom,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                ToolTip = $"{days[index]:ddd, dd MMM}: ₦{revenueForDay:N2}"
+            });
+            column.Children.Add(barArea);
+            column.Children.Add(new TextBlock
+            {
+                Text = days[index].ToString("ddd"),
+                FontSize = 9,
+                Foreground = (Brush)FindResource("MutedBrush"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 3, 0, 0)
+            });
+            SalesChartPanel.Children.Add(column);
+        }
     }
     private async void RefreshInventory_Click(object sender, RoutedEventArgs e)
     {
