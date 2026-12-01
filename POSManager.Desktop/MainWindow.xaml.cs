@@ -399,6 +399,7 @@ public partial class MainWindow : Window
             UpdateCartSummary();
             await RefreshAllAsync();
             BarcodeBox.Focus();
+            ShowReceiptPreview(sale);
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -889,6 +890,11 @@ public partial class MainWindow : Window
             MessageBox.Show("Select a sale to view its receipt.", "No sale selected", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        ShowReceiptPreview(sale);
+    }
+
+    private void ShowReceiptPreview(SaleDto sale)
+    {
         var lines = sale.Items.Select(i => $"{i.ProductName}  x{i.Quantity}   ₦{i.LineTotal:N2}");
         var payments = sale.Payments.Select(p => $"{PaymentName(p.Method)}   ₦{p.Amount:N2}");
         var receipt = $"                 POSMANAGER\n                 SALES RECEIPT\n========================================\nReceipt: {sale.ReceiptNumber}\nDate:    {sale.SoldAt:g}\n----------------------------------------\n{string.Join("\n", lines)}\n----------------------------------------\nSubtotal: ₦{sale.Subtotal:N2}\nDiscount: ₦{sale.DiscountAmount:N2}\nTOTAL:    ₦{sale.TotalAmount:N2}\n\nPAYMENTS\n{string.Join("\n", payments)}\nPaid:     ₦{sale.AmountPaid:N2}\nChange:   ₦{sale.Change:N2}\n\n          THANK YOU. COME AGAIN!";
