@@ -1,4 +1,3 @@
-﻿
 using Microsoft.AspNetCore.Mvc;
 using POSManager.Application.DTOs.Products;
 using POSManager.Application.Services;
@@ -10,8 +9,7 @@ namespace POSManager.Api.Controllers;
 public class ProductController(ProductService service) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetAll()
-        => Ok(await service.GetAllAsync());
+    public async Task<IActionResult> GetAll() => Ok(await service.GetAllAsync());
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id)
@@ -28,8 +26,7 @@ public class ProductController(ProductService service) : ControllerBase
     }
 
     [HttpGet("quick-access")]
-    public async Task<IActionResult> GetQuickAccess()
-        => Ok(await service.GetQuickAccessAsync());
+    public async Task<IActionResult> GetQuickAccess() => Ok(await service.GetQuickAccessAsync());
 
     [HttpPatch("{id:int}/quick-access")]
     public async Task<IActionResult> SetQuickAccess(int id, [FromQuery] bool enabled)
@@ -39,8 +36,8 @@ public class ProductController(ProductService service) : ControllerBase
     }
 
     [HttpGet("search")]
-    public async Task<IActionResult> Search([FromQuery] string term)
-        => Ok(await service.SearchByNameAsync(term));
+    public async Task<IActionResult> Search([FromQuery] string term) =>
+        Ok(await service.SearchByNameAsync(term));
 
     [HttpPost]
     public async Task<IActionResult> Create(CreateProductRequest request)
@@ -48,13 +45,9 @@ public class ProductController(ProductService service) : ControllerBase
         try
         {
             var product = await service.CreateAsync(request);
-            return CreatedAtAction(nameof(GetById),
-                new { id = product.Id }, product);
+            return CreatedAtAction(nameof(GetById), new { id = product.Id }, product);
         }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
+        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
     [HttpPut("{id:int}")]
@@ -65,10 +58,15 @@ public class ProductController(ProductService service) : ControllerBase
             var product = await service.UpdateAsync(id, request);
             return product is null ? NotFound() : Ok(product);
         }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
+        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
+    }
+
+    // DELETE is intentionally a soft delete so historical sales and stock records remain valid.
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var result = await service.DeactivateAsync(id);
+        return result ? NoContent() : NotFound();
     }
 
     [HttpPatch("{id:int}/deactivate")]
