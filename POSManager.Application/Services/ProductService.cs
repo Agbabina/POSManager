@@ -44,7 +44,8 @@ public class ProductService(
             SellingPrice = request.SellingPrice,
             QuantityInStock = request.QuantityInStock,
             CategoryId = request.CategoryId,
-            IsActive = true
+            IsActive = true,
+            IsQuickAccess = request.IsQuickAccess
         };
 
         await productRepository.AddAsync(product);
@@ -80,6 +81,7 @@ public class ProductService(
         product.SellingPrice = request.SellingPrice;
         product.QuantityInStock = request.QuantityInStock;
         product.CategoryId = request.CategoryId;
+        product.IsQuickAccess = request.IsQuickAccess;
 
         productRepository.Update(product);
         await productRepository.SaveChangesAsync();
@@ -87,7 +89,7 @@ public class ProductService(
         return MapToResponse(product);
     }
 
-    public async Task<bool> DeactivateAsync(int id)
+    public async Task<List<ProductResponse>> GetQuickAccessAsync()\n    {\n        var products = await productRepository.GetAllAsync();\n        return products.Where(p => p.IsActive && p.IsQuickAccess)\n            .Select(MapToResponse).ToList();\n    }\n\n    public async Task<bool> SetQuickAccessAsync(int id, bool enabled)\n    {\n        var product = await productRepository.GetByIdAsync(id);\n        if (product is null) return false;\n        product.IsQuickAccess = enabled;\n        productRepository.Update(product);\n        await productRepository.SaveChangesAsync();\n        return true;\n    }\n\n    public async Task<bool> DeactivateAsync(int id)
     {
         var product = await productRepository.GetByIdAsync(id);
 
