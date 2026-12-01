@@ -99,7 +99,7 @@
                                         <Button Content="Clear sale" Background="#FEE2E2" Foreground="#B91C1C" Padding="9,6" Click="ClearCart_Click" ToolTip="Clear the current sale"/>
                                     </StackPanel>
                                 </Grid>
-                                <DataGrid x:Name="CartGrid" Grid.Row="1" MinHeight="150" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" SelectionUnit="FullRow" MinColumnWidth="55" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <DataGrid x:Name="CartGrid" Grid.Row="1" MinHeight="150" IsReadOnly="False" CanUserAddRows="False" SelectionMode="Single" SelectionUnit="FullRow" MinColumnWidth="55" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="ITEM" Binding="{Binding Name}" Width="2*" MinWidth="100"/>
                                         <DataGridTemplateColumn Header="QTY — EDIT HERE" Width="105" MinWidth="95">
