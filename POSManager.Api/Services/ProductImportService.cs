@@ -168,7 +168,7 @@ public sealed class ProductImportService
         using var doc = WordprocessingDocument.Open(stream, false);
         var result = new List<Dictionary<string, string>>();
         var table = doc.MainDocumentPart?.Document.Body?.Descendants<Table>().FirstOrDefault();
-        if (table is null) return ParseText(string.Join("\n", doc.MainDocumentPart?.Document.Body?.InnerText ?? ""));
+        if (table is null) return ParseText(doc.MainDocumentPart?.Document.Body?.InnerText ?? "");
         var rows = table.Elements<TableRow>().ToList();
         if (rows.Count < 2) return result;
         var headers = rows[0].Elements<TableCell>().Select(c => c.InnerText.Trim()).ToArray();
