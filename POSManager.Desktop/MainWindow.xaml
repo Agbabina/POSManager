@@ -20,11 +20,11 @@
                 <StackPanel>
                     <TextBlock Text="WORKSPACE" Foreground="#7183A4" FontSize="10" FontWeight="Bold" Margin="24,0,0,10"/>
                     <Button x:Name="NavCashier" Content="▦   Cashier / Checkout" HorizontalContentAlignment="Left" Margin="12,2" Background="#263A5E" Click="NavCashier_Click"/>
-                    <Button Content="▤   Products" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavProducts_Click"/>
-                    <Button Content="▧   Inventory" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavInventory_Click"/>
-                    <Button Content="▥   Sales history" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavSales_Click"/>
+                    <Button x:Name="NavProducts" Content="▤   Products" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavProducts_Click"/>
+                    <Button x:Name="NavInventory" Content="▧   Inventory" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavInventory_Click"/>
+                    <Button x:Name="NavSales" Content="▥   Sales history" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavSales_Click"/>
                     <TextBlock Text="PREFERENCES" Foreground="#7183A4" FontSize="10" FontWeight="Bold" Margin="24,28,0,10"/>
-                    <Button Content="⚙   Settings" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavSettings_Click"/>
+                    <Button x:Name="NavSettings" Content="⚙   Settings" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavSettings_Click"/>
                 </StackPanel>
                 <Border DockPanel.Dock="Bottom" Margin="14" Padding="14" Background="#1A2B4B" CornerRadius="12">
                     <StackPanel>
