@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
+using Microsoft.Win32;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
@@ -39,6 +40,13 @@ public partial class MainWindow : Window
         _clockTimer.Start();
         PaymentAmountBox.Text = "0";
         LoadLocalSettings();
+        if (!File.Exists(SettingsPath))
+        {
+            _loadingTheme = true;
+            FontFamilyBox.SelectedIndex = 1;
+            _loadingTheme = false;
+            ApplyInterfaceFont("Space Grotesk");
+        }
         UpdateCartSummary();
     }
 
@@ -1013,12 +1021,28 @@ public partial class MainWindow : Window
         close.Click += (_, _) => preview.Close();
         var print = new Button { Content = "Print receipt", Padding = new Thickness(18, 8, 18, 8) };
         print.Click += (_, _) => PrintSaleReceipt(sale);
-        actions.Children.Add(close); actions.Children.Add(print);
+        var save = new Button { Content = "Save receipt", Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(0, 0, 8, 0), Background = (Brush)FindResource("AccentSoftBrush"), Foreground = (Brush)FindResource("AccentBrush") };
+        save.Click += (_, _) => SaveSaleReceipt(sale, receipt);
+        actions.Children.Add(save); actions.Children.Add(close); actions.Children.Add(print);
         DockPanel.SetDock(actions, Dock.Bottom);
         layout.Children.Add(actions);
         layout.Children.Add(new TextBox { Text = receipt, IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Consolas"), FontSize = 12, BorderThickness = new Thickness(0), Background = (Brush)FindResource("AppBackgroundBrush"), Padding = new Thickness(14), VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         preview.Content = layout;
         preview.ShowDialog();
+    }
+
+    private void SaveSaleReceipt(SaleDto sale, string receipt)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "Save sales receipt",
+            FileName = $"Receipt-{sale.ReceiptNumber}.txt",
+            DefaultExt = ".txt",
+            Filter = "Text receipt (*.txt)|*.txt|All files (*.*)|*.*",
+            AddExtension = true
+        };
+        if (dialog.ShowDialog(this) == true)
+            File.WriteAllText(dialog.FileName, receipt);
     }
 
     private void PrintReceipt_Click(object sender, RoutedEventArgs e)
@@ -1217,5 +1241,5 @@ public partial class MainWindow : Window
 
     private static string? NullIfEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     private void ShowError(Exception ex) => MessageBox.Show(ex.Message, "POSManager", MessageBoxButton.OK, MessageBoxImage.Error);
-    private sealed record DesktopSettings(string ApiUrl, string Theme, string FontFamily = "Segoe UI");
+    private sealed record DesktopSettings(string ApiUrl, string Theme, string FontFamily = "Space Grotesk");
 }
