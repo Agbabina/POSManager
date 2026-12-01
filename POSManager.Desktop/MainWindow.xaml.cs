@@ -225,7 +225,7 @@ public partial class MainWindow : Window
 
     private void UpdateCartSummary()
     {
-        if (SubtotalText is null) return;
+        if (SubtotalText is null || TotalText is null || CartCountText is null) return;
         SubtotalText.Text = "₦" + Subtotal.ToString("N2");
         TotalText.Text = "₦" + Total.ToString("N2");
         CartCountText.Text = $"{_cart.Sum(x => x.Quantity)} item(s) in cart";
