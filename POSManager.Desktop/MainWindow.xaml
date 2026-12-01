@@ -75,7 +75,7 @@
 
                         <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="13" Padding="16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                             <Grid>
-                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                 <Grid Grid.Row="0" Margin="0,0,0,8">
                                     <StackPanel>
                                         <TextBlock Text="Current sale" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
@@ -98,7 +98,7 @@
                                         </ScrollViewer>
                                     </DockPanel>
                                 </Border>
-                                <DataGrid x:Name="CartGrid" Grid.Row="2" MinHeight="190" HeadersVisibility="Column" ColumnHeaderHeight="36" RowHeight="42" IsReadOnly="False" CanUserAddRows="False" CanUserResizeColumns="True" SelectionMode="Single" SelectionUnit="FullRow" MinColumnWidth="65" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                <DataGrid x:Name="CartGrid" Grid.Row="2" MinHeight="145" HeadersVisibility="Column" ColumnHeaderHeight="40" RowHeight="46" IsReadOnly="False" CanUserAddRows="False" CanUserResizeColumns="True" SelectionMode="Single" SelectionUnit="FullRow" MinColumnWidth="65" ScrollViewer.HorizontalScrollBarVisibility="Auto">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="ITEM" Binding="{Binding Name}" Width="2*" MinWidth="105" IsReadOnly="True"/>
                                         <DataGridTemplateColumn Header="QUANTITY" Width="100" MinWidth="90">
@@ -118,22 +118,37 @@
                                     <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="10" Padding="10" Margin="0,0,0,8">
                                         <Grid><TextBlock Text="TOTAL DUE" Foreground="{DynamicResource AccentBrush}" FontWeight="Bold" FontSize="11" VerticalAlignment="Center"/><TextBlock x:Name="TotalText" Text="₦0.00" Foreground="{DynamicResource AccentBrush}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Right"/></Grid>
                                     </Border>
-                                    <Grid>
+                                    <Grid Margin="0,2,0,5">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                        <ComboBox x:Name="PaymentMethodBox" SelectedIndex="0" Height="34">
-                                            <ComboBoxItem Content="Cash" Tag="1"/><ComboBoxItem Content="Transfer" Tag="2"/><ComboBoxItem Content="Card" Tag="3"/>
-                                        </ComboBox>
-                                        <TextBox x:Name="PaymentAmountBox" Grid.Column="2" Height="34" MinHeight="34" Text="0" ToolTip="Amount received"/>
+                                        <StackPanel>
+                                            <TextBlock Text="PAYMENT METHOD" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="2,0,0,4"/>
+                                            <ComboBox x:Name="PaymentMethodBox" SelectedIndex="0" Height="36">
+                                                <ComboBoxItem Content="Cash" Tag="1"/><ComboBoxItem Content="Transfer" Tag="2"/><ComboBoxItem Content="Card" Tag="3"/>
+                                            </ComboBox>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="AMOUNT RECEIVED" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="2,0,0,4"/>
+                                            <TextBox x:Name="PaymentAmountBox" Height="36" MinHeight="36" Text="0" ToolTip="Amount received for the selected payment method"/>
+                                        </StackPanel>
                                     </Grid>
-                                    <TextBox x:Name="PaymentReferenceBox" Margin="0,5,0,5" Height="30" MinHeight="30" Padding="8,4" ToolTip="Payment reference (optional)" />
+                                    <TextBox x:Name="PaymentReferenceBox" Margin="0,2,0,5" Height="34" MinHeight="34" Padding="9,5" ToolTip="Payment reference (optional)" />
                                     <Grid Margin="0,0,0,7">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                        <ComboBox x:Name="SecondaryPaymentMethodBox" SelectedIndex="1" Height="32">
-                                            <ComboBoxItem Content="Cash" Tag="1"/><ComboBoxItem Content="Transfer" Tag="2"/><ComboBoxItem Content="Card" Tag="3"/>
-                                        </ComboBox>
-                                        <TextBox x:Name="SecondaryPaymentAmountBox" Grid.Column="2" Height="32" MinHeight="32" Text="0" ToolTip="Optional second payment amount"/>
+                                        <StackPanel>
+                                            <TextBlock Text="SECOND METHOD (OPTIONAL)" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="2,0,0,4"/>
+                                            <ComboBox x:Name="SecondaryPaymentMethodBox" SelectedIndex="1" Height="34">
+                                                <ComboBoxItem Content="Cash" Tag="1"/><ComboBoxItem Content="Transfer" Tag="2"/><ComboBoxItem Content="Card" Tag="3"/>
+                                            </ComboBox>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="SECOND AMOUNT" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="2,0,0,4"/>
+                                            <TextBox x:Name="SecondaryPaymentAmountBox" Height="34" MinHeight="34" Text="0" ToolTip="Optional second payment amount"/>
+                                        </StackPanel>
                                     </Grid>
-                                    <Button Content="Complete sale  →" Height="42" MinHeight="42" FontSize="13" Click="Checkout_Click"/>
+                                    <Border Background="{DynamicResource AppBackgroundBrush}" CornerRadius="8" Padding="9" Margin="0,0,0,7">
+                                        <Grid><TextBlock Text="BALANCE / CHANGE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="PaymentBalanceText" Text="₦0.00" HorizontalAlignment="Right" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/></Grid>
+                                    </Border>
+                                    <Button Content="Complete sale  →" Height="44" MinHeight="44" FontSize="13" Click="Checkout_Click"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
