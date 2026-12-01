@@ -14,7 +14,7 @@
                         <TextBlock Text="P" Foreground="White" FontSize="25" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <TextBlock Text="POSMANAGER" Foreground="White" FontSize="18" FontWeight="Bold" Margin="0,15,0,2"/>
-                    <TextBlock Text="STORE OPERATIONS" Foreground="#91A2C2" FontSize="10" FontWeight="SemiBold" CharacterSpacing="160"/>
+                    <TextBlock Text="STORE OPERATIONS" Foreground="#91A2C2" FontSize="10" FontWeight="SemiBold"/>
                 </StackPanel>
                 <StackPanel>
                     <TextBlock Text="WORKSPACE" Foreground="#7183A4" FontSize="10" FontWeight="Bold" Margin="24,0,0,10"/>
@@ -132,7 +132,7 @@
                                 <StackPanel Grid.Column="4" Margin="0,0,8,0"><TextBlock Text="Selling price" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><TextBox x:Name="SellingPriceBox" Text="0"/></StackPanel>
                                 <StackPanel Grid.Column="5" Margin="0,0,8,0"><TextBlock Text="Opening stock" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><TextBox x:Name="OpeningStockBox" Text="0"/></StackPanel>
                                 <StackPanel Grid.Column="6" Width="150"><TextBlock Text="Category" Foreground="{DynamicResource MutedBrush}" FontSize="10"/><ComboBox x:Name="ProductCategoryBox" DisplayMemberPath="Name" SelectedValuePath="Id" Height="38"/></StackPanel>
-                                <Button Grid.Column="6" Content="Save product" Margin="0,66,0,0" VerticalAlignment="Top" Click="CreateProduct_Click"/>
+                                <Button x:Name="SaveProductButton" Grid.Column="6" Content="Save product" Margin="0,66,0,0" VerticalAlignment="Top" Click="CreateProduct_Click"/>
                             </Grid>
                         </Border>
                         <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
@@ -141,8 +141,8 @@
                                     <TextBlock Text="Product catalogue" FontSize="17" FontWeight="Bold"/>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                         <TextBox x:Name="ProductFilterBox" Width="230" ToolTip="Filter loaded products" TextChanged="ProductFilterBox_TextChanged"/>
-                                        <Button Content="Refresh" Margin="8,0,0,0" Click="RefreshAll_Click"/>
-                                        <Button Content="Toggle quick access" Margin="8,0,0,0" Click="ToggleQuickAccess_Click"/>
+                                        <TextBox x:Name="NewCategoryNameBox" Width="130" Margin="8,0,0,0" ToolTip="New category name"/><Button Content="Add category" Margin="6,0,0,0" Click="CreateCategory_Click"/><Button Content="Refresh" Margin="8,0,0,0" Click="RefreshAll_Click"/>
+                                        <Button Content="Edit selected" Margin="8,0,0,0" Click="EditProduct_Click"/><Button Content="Toggle quick access" Margin="8,0,0,0" Click="ToggleQuickAccess_Click"/>
                                         <Button Content="Deactivate" Margin="8,0,0,0" Background="#FEE2E2" Foreground="#B91C1C" Click="DeactivateProduct_Click"/>
                                     </StackPanel>
                                 </Grid>
