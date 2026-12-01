@@ -431,12 +431,75 @@ public partial class MainWindow : Window
     {
         if (ProductsGrid is null) return;
         var term = ProductFilterBox.Text.Trim();
-        ProductsGrid.ItemsSource = _products.Where(p => p.IsActive &&
+        var filtered = _products.Where(p => p.IsActive &&
             (p.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
              (p.Barcode?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
              (p.PLU?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
              (_categories.FirstOrDefault(category => category.Id == p.CategoryId)?.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)))
             .ToList();
+        ProductsGrid.ItemsSource = filtered;
+        ProductsGrid.SelectedItem = filtered.FirstOrDefault();
+        UpdateSelectedProductPanel();
+    }
+
+    private void ProductsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ProductsGrid.SelectedItem is ProductDto product) _selectedProductId = product.Id;
+        UpdateSelectedProductPanel();
+    }
+
+    private void UpdateSelectedProductPanel()
+    {
+        if (SelectedProductNameText is null) return;
+        if (ProductsGrid.SelectedItem is not ProductDto product)
+        {
+            SelectedProductNameText.Text = "Select a product";
+            SelectedProductCodeText.Text = "Barcode and PLU details appear here";
+            SelectedSellingPriceText.Text = "₦0.00";
+            SelectedCostText.Text = "₦0.00";
+            SelectedMarginText.Text = "₦0.00";
+            SelectedStockText.Text = "0 units";
+            SelectedStockValueText.Text = "Stock cost value: ₦0.00";
+            SelectedRetailValueText.Text = "Potential retail value: ₦0.00";
+            SelectedStockStatusText.Text = "Select a product to inspect stock";
+            QuickAccessActionButton.Content = "＋ Add to Quick Access";
+            QuickAccessActionButton.IsEnabled = false;
+            return;
+        }
+
+        _selectedProductId = product.Id;
+        var margin = product.SellingPrice - product.PurchasePrice;
+        var marginPercent = product.SellingPrice <= 0 ? 0 : margin / product.SellingPrice * 100;
+        var stockCostValue = product.QuantityInStock * product.PurchasePrice;
+        var retailValue = product.QuantityInStock * product.SellingPrice;
+        SelectedProductNameText.Text = product.Name;
+        SelectedProductCodeText.Text = "Barcode: " + (product.Barcode ?? "Not assigned") + "   ·   PLU: " + (product.PLU ?? "Not assigned") + "\n" + product.CategoryName;
+        SelectedSellingPriceText.Text = "₦" + product.SellingPrice.ToString("N2");
+        SelectedCostText.Text = "₦" + product.PurchasePrice.ToString("N2");
+        SelectedMarginText.Text = "₦" + margin.ToString("N2") + "  (" + marginPercent.ToString("N1") + "%)";
+        SelectedStockText.Text = product.QuantityInStock.ToString("N0") + " units";
+        SelectedStockValueText.Text = "Stock cost value: ₦" + stockCostValue.ToString("N2");
+        SelectedRetailValueText.Text = "Potential retail value: ₦" + retailValue.ToString("N2");
+        SelectedStockStatusText.Text = product.QuantityInStock <= 5 ? "LOW STOCK · Reorder soon" : "STOCK LEVEL HEALTHY";
+        SelectedStockStatusText.Foreground = product.QuantityInStock <= 5
+            ? new SolidColorBrush(Color.FromRgb(217, 119, 6))
+            : new SolidColorBrush(Color.FromRgb(22, 163, 74));
+        QuickAccessActionButton.Content = product.IsQuickAccess ? "✓ Remove from Quick Access" : "＋ Add to Quick Access";
+        QuickAccessActionButton.IsEnabled = true;
+    }
+
+    private async void ToggleSelectedQuickAccess_Click(object sender, RoutedEventArgs e)
+    {
+        if (ProductsGrid.SelectedItem is not ProductDto product) return;
+        try
+        {
+            await _api.SetQuickAccessAsync(product.Id, !product.IsQuickAccess);
+            await RefreshAllAsync();
+            var updated = _products.FirstOrDefault(p => p.Id == product.Id);
+            if (updated is not null) ProductsGrid.SelectedItem = updated;
+            UpdateSelectedProductPanel();
+        }
+        catch (Exception ex) { ShowError(ex); }
     }
 
     private void SalesFilterBox_TextChanged(object sender, TextChangedEventArgs e)
