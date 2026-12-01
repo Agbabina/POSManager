@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="POSManager | Store Operations" Height="900" Width="1500"
         MinHeight="650" MinWidth="1000" ResizeMode="CanResizeWithGrip"
-        SizeToContent="Manual" WindowStartupLocation="CenterScreen"
+        SizeToContent="Manual" WindowState="Maximized" WindowStartupLocation="CenterScreen"
         Background="{DynamicResource AppBackgroundBrush}" FontFamily="Segoe UI"
         Loaded="Window_Loaded">
     <Grid>
