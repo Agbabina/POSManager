@@ -381,6 +381,7 @@ public partial class MainWindow : Window
     private void SecondaryPaymentAmountBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         UpdatePaymentBalance();
+        if (CheckoutOverlay?.Visibility == Visibility.Visible) UpdateCheckoutChange();
     }
 
     private void UpdatePaymentBalance()
@@ -409,8 +410,48 @@ public partial class MainWindow : Window
         UpdateCartSummary();
     }
 
-    private async void Checkout_Click(object sender, RoutedEventArgs e)
+    private void Checkout_Click(object sender, RoutedEventArgs e)
     {
+        if (_cart.Count == 0)
+        {
+            MessageBox.Show("Add at least one product before checkout.", "Empty cart", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        CheckoutItemsPanel.ItemsSource = _cart;
+        CheckoutTotalText.Text = "₦" + Total.ToString("N2");
+        CheckoutPaidBox.Text = PaymentAmountBox.Text;
+        UpdateCheckoutChange();
+        CheckoutOverlay.Visibility = Visibility.Visible;
+        CheckoutPaidBox.Focus();
+        CheckoutPaidBox.SelectAll();
+    }
+
+    private void CloseCheckout_Click(object sender, RoutedEventArgs e) =>
+        CheckoutOverlay.Visibility = Visibility.Collapsed;
+
+    private void CheckoutPaidBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (PaymentAmountBox is null || CheckoutPaidBox is null) return;
+        PaymentAmountBox.Text = CheckoutPaidBox.Text;
+        UpdateCheckoutChange();
+    }
+
+    private void UpdateCheckoutChange()
+    {
+        var paid = decimal.TryParse(CheckoutPaidBox?.Text, out var amount) ? amount : 0m;
+        var balance = paid + (decimal.TryParse(SecondaryPaymentAmountBox?.Text, out var second) ? second : 0m) - Total;
+        CheckoutChangeText.Text = balance >= 0
+            ? "Change: ₦" + balance.ToString("N2")
+            : "Due: ₦" + Math.Abs(balance).ToString("N2");
+        CheckoutChangeText.Foreground = balance >= 0
+            ? (Brush)FindResource("AccentBrush")
+            : (Brush)FindResource("MutedBrush");
+        if (CheckoutTotalText is not null) CheckoutTotalText.Text = "₦" + Total.ToString("N2");
+    }
+
+    private async void ConfirmCheckout_Click(object sender, RoutedEventArgs e)
+    {
+        PaymentAmountBox.Text = CheckoutPaidBox.Text;
         if (_cart.Count == 0)
         {
             MessageBox.Show("Add at least one product before checkout.", "Empty cart", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -458,6 +499,7 @@ public partial class MainWindow : Window
             MessageBox.Show(
                 $"Sale completed successfully.\n\nReceipt: {sale.ReceiptNumber}\nTotal: ₦{sale.TotalAmount:N2}\nPaid: ₦{sale.AmountPaid:N2}\nChange: ₦{sale.Change:N2}",
                 "Checkout complete", MessageBoxButton.OK, MessageBoxImage.Information);
+            CheckoutOverlay.Visibility = Visibility.Collapsed;
             _cart.Clear();
             DiscountPercentBox.SelectedIndex = 0;
             _lastSuggestedPaymentAmount = 0m;
@@ -677,7 +719,12 @@ public partial class MainWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.F2)
+        if (e.Key == Key.B && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            Checkout_Click(sender, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F2)
         {
             BarcodeBox.Focus();
             BarcodeBox.SelectAll();
