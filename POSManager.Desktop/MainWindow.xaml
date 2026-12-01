@@ -65,6 +65,7 @@
                                 <StackPanel>
                                     <Grid Margin="0,0,0,8"><TextBlock Text="SCAN OR FIND A PRODUCT" Foreground="{DynamicResource MutedBrush}" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="ScannerStatusText" Text="Scanner ready · USB HID keyboard mode" HorizontalAlignment="Right" Foreground="{DynamicResource AccentBrush}" FontSize="10"/></Grid>
                                     <TextBox x:Name="BarcodeBox" Height="43" FontSize="15" ToolTip="Click here, scan a barcode, or type a product name. Configure your USB scanner to append Enter." KeyDown="BarcodeBox_KeyDown"/>
+                                    <TextBlock Text="USB barcode scanners are supported in keyboard-wedge (HID) mode. Set the scanner suffix to Enter / CR; no special driver is normally required." FontSize="10" Foreground="{DynamicResource MutedBrush}" Margin="2,5,0,0" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <Button Grid.Column="1" Content="Add product" Margin="12,22,0,0" Width="118" Click="SearchProduct_Click"/>
                             </Grid>
