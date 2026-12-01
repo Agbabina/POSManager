@@ -4,7 +4,7 @@
         Title="POSManager | Store Operations" Height="900" Width="1500"
         MinHeight="650" MinWidth="1000" ResizeMode="CanResizeWithGrip"
         SizeToContent="Manual" WindowState="Maximized" WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource AppBackgroundBrush}" FontFamily="Segoe UI"
+        Background="{DynamicResource AppBackgroundBrush}" FontFamily="{DynamicResource AppFontFamily}"
         Loaded="Window_Loaded" PreviewKeyDown="Window_PreviewKeyDown">
     <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="236"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -357,6 +357,12 @@
                                 <TextBlock Text="Choose the accent colour used across this terminal." Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,6,0,18"/>
                                 <TextBlock Text="Accent theme" FontWeight="SemiBold" FontSize="11"/>
                                 <ComboBox x:Name="ThemeBox" SelectedIndex="0" Margin="0,7,0,16" Height="40" SelectionChanged="ThemeBox_SelectionChanged"><ComboBoxItem Content="Ocean blue"/><ComboBoxItem Content="Ruby red"/></ComboBox>
+                                <TextBlock Text="Interface font" FontWeight="SemiBold" FontSize="11" Margin="0,0,0,0"/>
+                                <ComboBox x:Name="FontFamilyBox" SelectedIndex="0" Margin="0,7,0,8" Height="40" SelectionChanged="FontFamilyBox_SelectionChanged">
+                                    <ComboBoxItem Content="Segoe UI"/>
+                                    <ComboBoxItem Content="Space Grotesk"/>
+                                </ComboBox>
+                                <TextBlock x:Name="FontAvailabilityText" Text="Segoe UI is available on Windows." Foreground="{DynamicResource MutedBrush}" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,14"/>
                                 <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="10" Padding="16">
                                     <StackPanel><TextBlock Text="LIVE PREVIEW" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold"/><TextBlock Text="Your store. Your workflow." Foreground="{DynamicResource TextBrush}" FontSize="17" FontWeight="Bold" Margin="0,5,0,0"/><TextBlock Text="Theme changes apply immediately on this device." Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0"/></StackPanel>
                                 </Border>
