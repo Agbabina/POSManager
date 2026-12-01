@@ -57,7 +57,7 @@
             <TabControl x:Name="MainTabs" Grid.Row="1" Background="Transparent" BorderThickness="0" SelectionChanged="MainTabs_SelectionChanged">
                 <TabItem Header="Cashier">
                     <Grid Margin="0,12,0,0">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="1.55*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="0.95*"/></Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                         <Border Grid.Row="0" Grid.ColumnSpan="3" Background="{DynamicResource SurfaceBrush}" CornerRadius="13" Padding="16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,14">
                             <Grid>
@@ -101,21 +101,21 @@
                                         <Button Content="Clear" Background="#FEE2E2" Foreground="#B91C1C" Padding="10,7" Margin="0,3,0,3" Click="ClearCart_Click" ToolTip="Clear the current sale"/>
                                     </WrapPanel>
                                 </Grid>
-                                <DataGrid x:Name="CartGrid" Grid.Row="1" IsReadOnly="False" CanUserAddRows="False" SelectionMode="Single" SelectionUnit="FullRow">
+                                <DataGrid x:Name="CartGrid" Grid.Row="1" IsReadOnly="False" CanUserAddRows="False" SelectionMode="Single" SelectionUnit="FullRow" MinColumnWidth="70" ScrollViewer.HorizontalScrollBarVisibility="Auto">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="ITEM" Binding="{Binding Name}" Width="*"/>
-                                        <DataGridTemplateColumn Header="QTY" Width="132">
-    <DataGridTemplateColumn.CellTemplate>
-        <DataTemplate>
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
-                <Button Content="−" Width="27" Height="25" Padding="0" Tag="{Binding}" Click="CartLineDecrease_Click"/>
-                <TextBox Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" Width="38" Height="25" Margin="4,0" Padding="2" TextAlignment="Center" VerticalContentAlignment="Center" LostFocus="CartQuantity_LostFocus"/>
-                <Button Content="＋" Width="27" Height="25" Padding="0" Tag="{Binding}" Click="CartLineIncrease_Click"/>
-            </StackPanel>
-        </DataTemplate>
-    </DataGridTemplateColumn.CellTemplate>
-</DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="PRICE" Binding="{Binding LineTotal, StringFormat={}{0:N2}}" Width="88"/>
+                                        <DataGridTextColumn Header="ITEM" Binding="{Binding Name}" Width="*" MinWidth="105"/>
+                                        <DataGridTemplateColumn Header="QTY" Width="150" MinWidth="145">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                        <Button Content="−" Width="28" Height="26" MinHeight="24" Padding="0" Tag="{Binding}" Click="CartLineDecrease_Click"/>
+                                                        <TextBox Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" Width="44" Height="28" MinHeight="24" Margin="4,0" Padding="2" FontSize="12" TextAlignment="Center" VerticalContentAlignment="Center" LostFocus="CartQuantity_LostFocus"/>
+                                                        <Button Content="＋" Width="28" Height="26" MinHeight="24" Padding="0" Tag="{Binding}" Click="CartLineIncrease_Click"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="PRICE" Binding="{Binding LineTotal, StringFormat={}{0:N2}}" Width="100" MinWidth="95"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                                 <StackPanel Grid.Row="2" Margin="0,14,0,0">
