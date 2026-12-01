@@ -42,6 +42,11 @@ public sealed class PosApiClient
         return result ?? throw new InvalidOperationException("The API returned an empty response.");
     }
 
+    private async Task EnsureSuccess(HttpResponseMessage response)
+    {
+        if (!response.IsSuccessStatusCode) await Read<object>(response);
+    }
+
     private async Task<List<T>> GetList<T>(string path) => await Read<List<T>>(await _http.GetAsync(path));
     public async Task<bool> CheckHealthAsync() { try { return (await _http.GetAsync("health")).IsSuccessStatusCode; } catch { return false; } }
     public Task<List<ProductDto>> GetProductsAsync() => GetList<ProductDto>("api/Product");
@@ -59,11 +64,21 @@ public sealed class PosApiClient
     public async Task SetQuickAccessAsync(int id, bool enabled)
     {
         var response = await _http.PatchAsync($"api/Product/{id}/quick-access?enabled={enabled.ToString().ToLowerInvariant()}", null);
-        if (!response.IsSuccessStatusCode) await Read<object>(response);
+        await EnsureSuccess(response);
     }
     public async Task DeactivateProductAsync(int id)
     {
         var response = await _http.PatchAsync($"api/Product/{id}/deactivate", null);
-        if (!response.IsSuccessStatusCode) await Read<object>(response);
+        await EnsureSuccess(response);
+    }
+    public async Task DeleteProductAsync(int id)
+    {
+        var response = await _http.DeleteAsync($"api/Product/{id}");
+        await EnsureSuccess(response);
+    }
+    public async Task DeleteCategoryAsync(int id)
+    {
+        var response = await _http.DeleteAsync($"api/Category/{id}");
+        await EnsureSuccess(response);
     }
 }
