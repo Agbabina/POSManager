@@ -58,3 +58,8 @@ public sealed class CartLine : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 }
+public sealed record ImportProductDraftDto(string Name, string? Barcode, string? PLU, decimal PurchasePrice, decimal SellingPrice, int QuantityInStock, string Category, bool IsQuickAccess);
+public sealed record ImportRowResultDto(int Row, ImportProductDraftDto? Product, string? Error, string Status);
+public sealed record ImportPreviewDto(string Token, string FileName, int Total, int Valid, int Invalid, int Duplicates, List<ImportRowResultDto> Rows);
+public sealed record ImportBatchDto(string BatchId, string FileName, DateTime ImportedAt, int Created, int Skipped, List<int> ProductIds);
+public sealed record ImportConfirmResultDto(string BatchId, int Created, int Skipped, List<int> ProductIds, List<string> Errors);
