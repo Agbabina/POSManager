@@ -28,6 +28,8 @@ public sealed class ProductImportController(
         {
             await using var stream = file.OpenReadStream();
             var preview = await importer.PreviewAsync(stream, file.FileName);
+            var existing = await products.GetAllAsync();
+            preview = importer.MarkExistingDuplicates(preview.Token, existing.Select(x => x.Barcode), existing.Select(x => x.PLU));
             return Ok(preview);
         }
         catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException or FormatException)
@@ -44,6 +46,8 @@ public sealed class ProductImportController(
         try
         {
             var preview = await importer.PreviewAsync(Stream.Null, string.IsNullOrWhiteSpace(request.FileName) ? "products.posm" : request.FileName, request.Content);
+            var existing = await products.GetAllAsync();
+            preview = importer.MarkExistingDuplicates(preview.Token, existing.Select(x => x.Barcode), existing.Select(x => x.PLU));
             return Ok(preview);
         }
         catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException or FormatException)
