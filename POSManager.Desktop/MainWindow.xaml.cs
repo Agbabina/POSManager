@@ -1347,6 +1347,13 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ToggleSidebar_Click(object sender, RoutedEventArgs e)
+    {
+        var show = SidebarPanel.Visibility != Visibility.Visible;
+        SidebarPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        RootSidebarColumn.Width = show ? new GridLength(236) : new GridLength(0);
+    }
+
     private void NavCashier_Click(object sender, RoutedEventArgs e) => Navigate(0, "Cashier workspace", "Fast checkout. Accurate stock. One connected store.");
     private void NavProducts_Click(object sender, RoutedEventArgs e) => Navigate(1, "Product catalogue", "Manage your products, barcodes, categories and Quick Access.");
     private void NavInventory_Click(object sender, RoutedEventArgs e) => Navigate(2, "Inventory control", "Track stock movement and keep an eye on low-stock products.");
