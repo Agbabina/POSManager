@@ -72,10 +72,10 @@
 
                         <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="13" Padding="16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                             <DockPanel>
-                                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
-                                    <TextBlock Text="Quick Access" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
-                                    <TextBlock Text="Your fastest-moving products, one tap away" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
-                                </StackPanel>
+                                <Grid DockPanel.Dock="Top" Margin="0,0,0,14">
+                                    <StackPanel><TextBlock Text="Quick Access" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/><TextBlock Text="Your fastest-moving products, one tap away" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/></StackPanel>
+                                    <Button Content="Manage tiles" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="10,7" Background="{DynamicResource AccentSoftBrush}" Foreground="{DynamicResource AccentBrush}" Click="ManageQuickAccess_Click"/>
+                                </Grid>
                                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                                     <WrapPanel x:Name="QuickAccessPanel"/>
                                 </ScrollViewer>
