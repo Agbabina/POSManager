@@ -1,11 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using POSManager.Infrastructure.Persistence;
 using POSManager.Core.Interfaces;
+using POSManager.Infrastructure.Persistence;
 using POSManager.Infrastructure.Repositories;
 
 namespace POSManager.Infrastructure;
@@ -19,8 +16,11 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options =>
             options.UseSqlite(
                 configuration.GetConnectionString("DefaultConnection")));
+
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<ISaleRepository, SaleRepository>();
+
         return services;
     }
 }
