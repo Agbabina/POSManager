@@ -112,6 +112,95 @@ namespace POSManager.Infrastructure.Persistence.Migrations
                     b.Navigation("Category");
                 });
 
+
+            modelBuilder.Entity("POSManager.Core.Entities.Sale", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
+                    b.Property<decimal>("AmountPaid").HasPrecision(18, 2).HasColumnType("TEXT");
+                    b.Property<decimal>("Change").HasPrecision(18, 2).HasColumnType("TEXT");
+                    b.Property<decimal>("DiscountAmount").HasPrecision(18, 2).HasColumnType("TEXT");
+                    b.Property<string>("ReceiptNumber").IsRequired().HasMaxLength(40).HasColumnType("TEXT");
+                    b.Property<DateTime>("SoldAt").HasColumnType("TEXT");
+                    b.Property<decimal>("Subtotal").HasPrecision(18, 2).HasColumnType("TEXT");
+                    b.Property<decimal>("TotalAmount").HasPrecision(18, 2).HasColumnType("TEXT");
+                    b.HasKey("Id");
+                    b.HasIndex("ReceiptNumber").IsUnique();
+                    b.HasIndex("SoldAt");
+                    b.ToTable("Sales", t =>
+                        {
+                            t.HasCheckConstraint("CK_Sale_AmountPaid", "\"AmountPaid\" >= 0");
+                            t.HasCheckConstraint("CK_Sale_Change", "\"Change\" >= 0");
+                            t.HasCheckConstraint("CK_Sale_Discount", "\"DiscountAmount\" >= 0");
+                            t.HasCheckConstraint("CK_Sale_Subtotal", "\"Subtotal\" >= 0");
+                            t.HasCheckConstraint("CK_Sale_Total", "\"TotalAmount\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("POSManager.Core.Entities.SaleItem", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
+                    b.Property<string>("Barcode").HasMaxLength(100).HasColumnType("TEXT");
+                    b.Property<decimal>("LineTotal").HasPrecision(18, 2).HasColumnType("TEXT");
+                    b.Property<string>("ProductName").IsRequired().HasMaxLength(200).HasColumnType("TEXT");
+                    b.Property<int>("ProductId").HasColumnType("INTEGER");
+                    b.Property<int>("Quantity").HasColumnType("INTEGER");
+                    b.Property<int>("SaleId").HasColumnType("INTEGER");
+                    b.Property<decimal>("UnitCost").HasPrecision(18, 2).HasColumnType("TEXT");
+                    b.Property<decimal>("UnitPrice").HasPrecision(18, 2).HasColumnType("TEXT");
+                    b.HasKey("Id");
+                    b.HasIndex("ProductId");
+                    b.HasIndex("SaleId");
+                    b.ToTable("SaleItems", t =>
+                        {
+                            t.HasCheckConstraint("CK_SaleItem_LineTotal", "\"LineTotal\" >= 0");
+                            t.HasCheckConstraint("CK_SaleItem_Quantity", "\"Quantity\" > 0");
+                            t.HasCheckConstraint("CK_SaleItem_UnitCost", "\"UnitCost\" >= 0");
+                            t.HasCheckConstraint("CK_SaleItem_UnitPrice", "\"UnitPrice\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("POSManager.Core.Entities.Payment", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
+                    b.Property<decimal>("Amount").HasPrecision(18, 2).HasColumnType("TEXT");
+                    b.Property<DateTime>("PaidAt").HasColumnType("TEXT");
+                    b.Property<int>("Method").HasColumnType("INTEGER");
+                    b.Property<string>("Reference").HasMaxLength(150).HasColumnType("TEXT");
+                    b.Property<int>("SaleId").HasColumnType("INTEGER");
+                    b.HasKey("Id");
+                    b.HasIndex("SaleId");
+                    b.ToTable("Payments", t =>
+                        {
+                            t.HasCheckConstraint("CK_Payment_Amount", "\"Amount\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("POSManager.Core.Entities.Payment", b =>
+                {
+                    b.HasOne("POSManager.Core.Entities.Sale", "Sale")
+                        .WithMany("Payments").HasForeignKey("SaleId")
+                        .OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.Navigation("Sale");
+                });
+
+            modelBuilder.Entity("POSManager.Core.Entities.SaleItem", b =>
+                {
+                    b.HasOne("POSManager.Core.Entities.Product", "Product")
+                        .WithMany().HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("POSManager.Core.Entities.Sale", "Sale")
+                        .WithMany("Items").HasForeignKey("SaleId")
+                        .OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.Navigation("Product");
+                    b.Navigation("Sale");
+                });
+
+            modelBuilder.Entity("POSManager.Core.Entities.Sale", b =>
+                {
+                    b.Navigation("Items");
+                    b.Navigation("Payments");
+                });
+
             modelBuilder.Entity("POSManager.Core.Entities.Category", b =>
                 {
                     b.Navigation("Products");
