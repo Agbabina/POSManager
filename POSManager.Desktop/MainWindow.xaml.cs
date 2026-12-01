@@ -263,6 +263,7 @@ public partial class MainWindow : Window
                  (p.Barcode?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
                  (p.PLU?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)))
                 .OrderBy(p => p.Name).Take(50).ToList();
+
             if (matches.Count > 1)
             {
                 CashierProductResultsList.ItemsSource = matches;
@@ -270,18 +271,12 @@ public partial class MainWindow : Window
                 ScannerStatusText.Text = $"{matches.Count} matching products · choose the correct item";
                 return;
             }
+
             ProductDto? product = matches.FirstOrDefault();
-            if (_products.Any(p => p.IsActive && p.Barcode == term))
-                product = _products.First(p => p.Barcode == term && p.IsActive);
-            else
+            if (product is null)
             {
                 try { product = await _api.FindBarcodeAsync(term); }
-                catch
-                {
-                    product = _products.FirstOrDefault(p => p.IsActive &&
-                        (p.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                         (p.PLU?.Equals(term, StringComparison.OrdinalIgnoreCase) ?? false)));
-                }
+                catch { /* Keep the local search result empty; the not-found message below is clearer. */ }
             }
 
             if (product is null)
