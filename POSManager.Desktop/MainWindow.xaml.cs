@@ -1,24 +1,442 @@
-﻿using System.Text;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using POSManager.Desktop.Models;
+using POSManager.Desktop.Services;
 
-namespace POSManager.Desktop
+namespace POSManager.Desktop;
+
+public partial class MainWindow : Window
 {
-    /// <summary>
-    /// Interaction logic for MainWindow.xaml
-    /// </summary>
-    public partial class MainWindow : Window
+    private readonly PosApiClient _api = new();
+    private readonly ObservableCollection<CartLine> _cart = [];
+    private List<ProductDto> _products = [];
+    private List<CategoryDto> _categories = [];
+    private bool _loadingTheme;
+    private static string SettingsPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "POSManager", "desktop-settings.json");
+
+    public MainWindow()
     {
-        public MainWindow()
+        InitializeComponent();
+        CartGrid.ItemsSource = _cart;
+        ClockText.Text = DateTime.Now.ToString("ddd, dd MMM  •  h:mm tt");
+        PaymentAmountBox.Text = "0";
+        LoadLocalSettings();
+        UpdateCartSummary();
+    }
+
+    private async void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        await RefreshAllAsync();
+        BarcodeBox.Focus();
+    }
+
+    private void LoadLocalSettings()
+    {
+        try
         {
-            InitializeComponent();
+            if (!File.Exists(SettingsPath)) return;
+            var settings = JsonSerializer.Deserialize<DesktopSettings>(File.ReadAllText(SettingsPath));
+            if (settings is null) return;
+            ApiUrlBox.Text = settings.ApiUrl;
+            _api.SetBaseUrl(settings.ApiUrl);
+            _loadingTheme = true;
+            ThemeBox.SelectedIndex = settings.Theme == "red" ? 1 : 0;
+            _loadingTheme = false;
+            ApplyTheme(settings.Theme == "red");
+        }
+        catch { ApplyTheme(false); }
+    }
+
+    private void SaveLocalSettings()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        var theme = ThemeBox.SelectedIndex == 1 ? "red" : "blue";
+        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(new DesktopSettings(_api.BaseUrl, theme)));
+    }
+
+    private async Task RefreshAllAsync()
+    {
+        try
+        {
+            var healthy = await _api.CheckHealthAsync();
+            SetConnectionState(healthy);
+            if (!healthy)
+            {
+                SettingsConnectionText.Text = "API is unreachable. Start POSManager.Api and check the address.";
+                return;
+            }
+
+            _products = await _api.GetProductsAsync();
+            _categories = await _api.GetCategoriesAsync();
+            ProductsGrid.ItemsSource = _products.Where(p => p.IsActive).ToList();
+            ProductCategoryBox.ItemsSource = _categories;
+            InventoryProductBox.ItemsSource = _products.Where(p => p.IsActive).ToList();
+            if (_categories.Count > 0) ProductCategoryBox.SelectedIndex = 0;
+            if (_products.Any(p => p.IsActive)) InventoryProductBox.SelectedIndex = 0;
+            BuildQuickAccess(await _api.GetQuickAccessAsync());
+            await RefreshInventoryAsync();
+            await RefreshSalesAsync();
+            SettingsConnectionText.Text = $"Connected to {_api.BaseUrl}";
+        }
+        catch (Exception ex)
+        {
+            SetConnectionState(false);
+            ShowError(ex);
         }
     }
+
+    private void SetConnectionState(bool connected)
+    {
+        ConnectionDot.Fill = connected ? new SolidColorBrush(Color.FromRgb(34, 197, 94)) : new SolidColorBrush(Color.FromRgb(239, 68, 68));
+        ConnectionText.Text = connected ? "API connected" : "API offline";
+    }
+
+    private void BuildQuickAccess(List<ProductDto> products)
+    {
+        QuickAccessPanel.Children.Clear();
+        if (products.Count == 0)
+        {
+            QuickAccessPanel.Children.Add(new TextBlock
+            {
+                Text = "No Quick Access products yet. Mark products from the Products page.",
+                Foreground = (Brush)FindResource("MutedBrush"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(4, 10, 4, 0),
+                Width = 300
+            });
+            return;
+        }
+
+        foreach (var product in products)
+        {
+            var button = new Button
+            {
+                Width = 145,
+                Height = 94,
+                Margin = new Thickness(0, 0, 10, 10),
+                Padding = new Thickness(12),
+                Background = (Brush)FindResource("AccentSoftBrush"),
+                Foreground = (Brush)FindResource("TextBrush"),
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Content = new StackPanel
+                {
+                    Children =
+                    {
+                        new TextBlock { Text = product.Name, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, MaxHeight = 36 },
+                        new TextBlock { Text = "₦" + product.SellingPrice.ToString("N2"), Foreground = (Brush)FindResource("AccentBrush"), FontWeight = FontWeights.Bold, Margin = new Thickness(0, 8, 0, 0) },
+                        new TextBlock { Text = $"Stock: {product.QuantityInStock}", Foreground = (Brush)FindResource("MutedBrush"), FontSize = 10 }
+                    }
+                },
+                Tag = product
+            };
+            button.Click += QuickProduct_Click;
+            QuickAccessPanel.Children.Add(button);
+        }
+    }
+
+    private void QuickProduct_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: ProductDto product }) AddToCart(product);
+    }
+
+    private async void BarcodeBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            await SearchAndAddAsync();
+        }
+    }
+
+    private async void SearchProduct_Click(object sender, RoutedEventArgs e) => await SearchAndAddAsync();
+
+    private async Task SearchAndAddAsync()
+    {
+        var term = BarcodeBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(term)) return;
+        try
+        {
+            ProductDto? product = null;
+            if (_products.Any(p => p.Barcode == term))
+                product = _products.First(p => p.Barcode == term && p.IsActive);
+            else
+            {
+                try { product = await _api.FindBarcodeAsync(term); }
+                catch
+                {
+                    product = _products.FirstOrDefault(p => p.IsActive &&
+                        (p.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                         (p.PLU?.Equals(term, StringComparison.OrdinalIgnoreCase) ?? false)));
+                }
+            }
+
+            if (product is null)
+            {
+                MessageBox.Show("No active product matched that barcode, PLU or name.", "Product not found", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            AddToCart(product);
+            BarcodeBox.Clear();
+            BarcodeBox.Focus();
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void AddToCart(ProductDto product)
+    {
+        if (product.QuantityInStock <= 0)
+        {
+            MessageBox.Show($"{product.Name} is out of stock.", "Stock unavailable", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var existing = _cart.FirstOrDefault(x => x.ProductId == product.Id);
+        if (existing is not null)
+        {
+            if (existing.Quantity >= product.QuantityInStock)
+            {
+                MessageBox.Show("The cart quantity cannot exceed available stock.", "Insufficient stock", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            existing.Quantity++;
+            var index = _cart.IndexOf(existing);
+            _cart[index] = existing;
+        }
+        else
+        {
+            _cart.Add(new CartLine { ProductId = product.Id, Name = product.Name, Barcode = product.Barcode, UnitPrice = product.SellingPrice });
+        }
+        CartGrid.Items.Refresh();
+        UpdateCartSummary();
+    }
+
+    private decimal Subtotal => _cart.Sum(x => x.LineTotal);
+    private decimal Discount => decimal.TryParse(DiscountBox.Text, out var value) ? Math.Max(0, value) : 0;
+    private decimal Total => Math.Max(0, Subtotal - Discount);
+
+    private void UpdateCartSummary()
+    {
+        if (SubtotalText is null) return;
+        SubtotalText.Text = "₦" + Subtotal.ToString("N2");
+        TotalText.Text = "₦" + Total.ToString("N2");
+        CartCountText.Text = $"{_cart.Sum(x => x.Quantity)} item(s) in cart";
+        if (PaymentAmountBox is not null &&
+            (!decimal.TryParse(PaymentAmountBox.Text, out var amount) || amount <= 0))
+            PaymentAmountBox.Text = Total.ToString("0.00");
+    }
+
+    private void DiscountBox_TextChanged(object sender, TextChangedEventArgs e) => UpdateCartSummary();
+
+    private void ClearCart_Click(object sender, RoutedEventArgs e)
+    {
+        _cart.Clear();
+        DiscountBox.Text = "0";
+        PaymentAmountBox.Text = "0";
+        UpdateCartSummary();
+    }
+
+    private async void Checkout_Click(object sender, RoutedEventArgs e)
+    {
+        if (_cart.Count == 0)
+        {
+            MessageBox.Show("Add at least one product before checkout.", "Empty cart", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (Discount > Subtotal)
+        {
+            MessageBox.Show("Discount cannot be greater than the subtotal.", "Invalid discount", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (!decimal.TryParse(PaymentAmountBox.Text, out var paid) || paid <= 0)
+        {
+            MessageBox.Show("Enter the amount received.", "Payment required", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try
+        {
+            var method = (PaymentMethodBox.SelectedItem as ComboBoxItem)?.Tag is string tag
+                ? int.Parse(tag)
+                : Convert.ToInt32((PaymentMethodBox.SelectedItem as ComboBoxItem)?.Tag ?? 1);
+            var request = new CreateSaleDto(
+                _cart.Select(x => new CreateSaleItemDto(x.ProductId, x.Quantity)).ToList(),
+                Discount,
+                [new CreatePaymentDto(method, paid, NullIfEmpty(PaymentReferenceBox.Text))]);
+            var sale = await _api.CheckoutAsync(request);
+            MessageBox.Show(
+                $"Sale completed successfully.\n\nReceipt: {sale.ReceiptNumber}\nTotal: ₦{sale.TotalAmount:N2}\nPaid: ₦{sale.AmountPaid:N2}\nChange: ₦{sale.Change:N2}",
+                "Checkout complete", MessageBoxButton.OK, MessageBoxImage.Information);
+            _cart.Clear();
+            DiscountBox.Text = "0";
+            PaymentAmountBox.Text = "0";
+            PaymentReferenceBox.Clear();
+            UpdateCartSummary();
+            await RefreshAllAsync();
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private async void CreateProduct_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(ProductNameBox.Text) || ProductCategoryBox.SelectedValue is null)
+        {
+            MessageBox.Show("Enter a product name and choose a category.", "Missing information", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (!decimal.TryParse(PurchasePriceBox.Text, out var cost) ||
+            !decimal.TryParse(SellingPriceBox.Text, out var price) ||
+            !int.TryParse(OpeningStockBox.Text, out var stock) || cost < 0 || price < 0 || stock < 0)
+        {
+            MessageBox.Show("Enter valid non-negative prices and opening stock.", "Invalid product values", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try
+        {
+            await _api.CreateProductAsync(new CreateProductDto(
+                ProductNameBox.Text.Trim(), NullIfEmpty(ProductBarcodeBox.Text), NullIfEmpty(ProductPluBox.Text),
+                cost, price, stock, Convert.ToInt32(ProductCategoryBox.SelectedValue), false));
+            ProductNameBox.Clear(); ProductBarcodeBox.Clear(); ProductPluBox.Clear();
+            PurchasePriceBox.Text = "0"; SellingPriceBox.Text = "0"; OpeningStockBox.Text = "0";
+            await RefreshAllAsync();
+            MessageBox.Show("Product created.", "Catalogue updated", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private async void ToggleQuickAccess_Click(object sender, RoutedEventArgs e)
+    {
+        if (ProductsGrid.SelectedItem is not ProductDto product)
+        {
+            MessageBox.Show("Select a product first.", "No product selected", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        try { await _api.SetQuickAccessAsync(product.Id, !product.IsQuickAccess); await RefreshAllAsync(); }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private async void DeactivateProduct_Click(object sender, RoutedEventArgs e)
+    {
+        if (ProductsGrid.SelectedItem is not ProductDto product) return;
+        if (MessageBox.Show($"Deactivate {product.Name}? It will no longer be available at checkout.", "Confirm deactivation", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        try { await _api.DeactivateProductAsync(product.Id); await RefreshAllAsync(); }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void ProductFilterBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (ProductsGrid is null) return;
+        var term = ProductFilterBox.Text.Trim();
+        ProductsGrid.ItemsSource = _products.Where(p => p.IsActive &&
+            (p.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+             (p.Barcode?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false))).ToList();
+    }
+
+    private async void AdjustStock_Click(object sender, RoutedEventArgs e)
+    {
+        if (InventoryProductBox.SelectedValue is null ||
+            !int.TryParse(MovementQuantityBox.Text, out var quantity) || quantity <= 0)
+        {
+            MessageBox.Show("Choose a product and enter a quantity greater than zero.", "Invalid stock movement", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try
+        {
+            var typeTag = (MovementTypeBox.SelectedItem as ComboBoxItem)?.Tag;
+            var type = Convert.ToInt32(typeTag ?? 1);
+            var productId = Convert.ToInt32(InventoryProductBox.SelectedValue);
+            await _api.AdjustStockAsync(productId, new AdjustStockDto(type, quantity, NullIfEmpty(MovementNoteBox.Text)));
+            MovementQuantityBox.Text = "1"; MovementNoteBox.Clear();
+            await RefreshAllAsync();
+            MessageBox.Show("Stock movement saved and inventory updated.", "Inventory updated", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private async Task RefreshInventoryAsync()
+    {
+        LowStockGrid.ItemsSource = await _api.GetLowStockAsync();
+        MovementsGrid.ItemsSource = await _api.GetMovementsAsync();
+    }
+
+    private async Task RefreshSalesAsync() => SalesGrid.ItemsSource = await _api.GetSalesAsync();
+    private async void RefreshInventory_Click(object sender, RoutedEventArgs e)
+    {
+        try { await RefreshInventoryAsync(); }
+        catch (Exception ex) { ShowError(ex); }
+    }
+    private async void RefreshSales_Click(object sender, RoutedEventArgs e)
+    {
+        try { await RefreshSalesAsync(); }
+        catch (Exception ex) { ShowError(ex); }
+    }
+    private async void RefreshAll_Click(object sender, RoutedEventArgs e) => await RefreshAllAsync();
+
+    private async void SaveConnection_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            _api.SetBaseUrl(ApiUrlBox.Text);
+            var healthy = await _api.CheckHealthAsync();
+            SetConnectionState(healthy);
+            SettingsConnectionText.Text = healthy ? $"Connected to {_api.BaseUrl}" : "Could not reach the API. Check the host and port.";
+            if (healthy) { SaveLocalSettings(); await RefreshAllAsync(); }
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void ThemeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingTheme || ThemeBox is null) return;
+        ApplyTheme(ThemeBox.SelectedIndex == 1);
+        try { SaveLocalSettings(); } catch { }
+    }
+
+    private void ApplyTheme(bool red)
+    {
+        var resources = Application.Current.Resources;
+        resources["AccentBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(red ? "#DC2626" : "#2563EB"));
+        resources["AccentHoverBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(red ? "#B91C1C" : "#1D4ED8"));
+        resources["AccentSoftBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(red ? "#FEF2F2" : "#EFF6FF"));
+    }
+
+    private void NavCashier_Click(object sender, RoutedEventArgs e) => Navigate(0, "Cashier workspace", "Fast checkout. Accurate stock. One connected store.");
+    private void NavProducts_Click(object sender, RoutedEventArgs e) => Navigate(1, "Product catalogue", "Manage your products, barcodes, categories and Quick Access.");
+    private void NavInventory_Click(object sender, RoutedEventArgs e) => Navigate(2, "Inventory control", "Track stock movement and keep an eye on low-stock products.");
+    private void NavSales_Click(object sender, RoutedEventArgs e) => Navigate(3, "Sales history", "Review transactions from every connected cashier.");
+    private void NavSettings_Click(object sender, RoutedEventArgs e) => Navigate(4, "Terminal settings", "Configure your connection and personalize the interface.");
+
+    private void Navigate(int index, string title, string subtitle)
+    {
+        MainTabs.SelectedIndex = index;
+        PageTitle.Text = title;
+        PageSubtitle.Text = subtitle;
+    }
+
+    private void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(sender, MainTabs)) return;
+        var titles = new[]
+        {
+            ("Cashier workspace", "Fast checkout. Accurate stock. One connected store."),
+            ("Product catalogue", "Manage your products, barcodes, categories and Quick Access."),
+            ("Inventory control", "Track stock movement and keep an eye on low-stock products."),
+            ("Sales history", "Review transactions from every connected cashier."),
+            ("Terminal settings", "Configure your connection and personalize the interface.")
+        };
+        if (MainTabs.SelectedIndex >= 0 && MainTabs.SelectedIndex < titles.Length)
+        {
+            PageTitle.Text = titles[MainTabs.SelectedIndex].Item1;
+            PageSubtitle.Text = titles[MainTabs.SelectedIndex].Item2;
+        }
+    }
+
+    private static string? NullIfEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private void ShowError(Exception ex) => MessageBox.Show(ex.Message, "POSManager", MessageBoxButton.OK, MessageBoxImage.Error);
+    private sealed record DesktopSettings(string ApiUrl, string Theme);
 }
