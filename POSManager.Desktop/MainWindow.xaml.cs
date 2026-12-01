@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private int? _editingProductId;
     private bool _editingQuickAccess;
     private int? _selectedProductId;
+    private int? _inventorySelectedProductId;
     private static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "POSManager", "desktop-settings.json");
@@ -79,7 +80,6 @@ public partial class MainWindow : Window
             }
 
             var previousCategoryId = ProductCategoryBox.SelectedValue is int categoryId ? categoryId : (int?)null;
-            var previousInventoryProductId = InventoryProductBox.SelectedValue is int inventoryId ? inventoryId : (int?)null;
             _products = await _api.GetProductsAsync();
             _categories = await _api.GetCategoriesAsync();
             if (_categories.Count == 0)
@@ -91,11 +91,11 @@ public partial class MainWindow : Window
             ProductsGrid.ItemsSource = activeProducts;
             ProductsGrid.SelectedItem = activeProducts.FirstOrDefault(p => p.Id == _selectedProductId) ?? activeProducts.FirstOrDefault();
             ProductCategoryBox.ItemsSource = _categories;
-            InventoryProductBox.ItemsSource = _products.Where(p => p.IsActive).ToList();
             ProductCategoryBox.SelectedValue = previousCategoryId.HasValue && _categories.Any(c => c.Id == previousCategoryId.Value)
                 ? previousCategoryId.Value : _categories.FirstOrDefault()?.Id;
-            InventoryProductBox.SelectedValue = previousInventoryProductId.HasValue && _products.Any(p => p.Id == previousInventoryProductId.Value && p.IsActive)
-                ? previousInventoryProductId.Value : _products.FirstOrDefault(p => p.IsActive)?.Id;
+            if (!_products.Any(p => p.Id == _inventorySelectedProductId && p.IsActive))
+                _inventorySelectedProductId = _products.FirstOrDefault(p => p.IsActive)?.Id;
+            UpdateInventoryProductList();
             BuildQuickAccess(await _api.GetQuickAccessAsync());
             UpdateSelectedProductPanel();
             await RefreshInventoryAsync();
@@ -594,19 +594,86 @@ public partial class MainWindow : Window
         ProductNameBox.Focus();
     }
 
+    private void InventoryProductSearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (InventoryProductsList is null) return;
+        UpdateInventoryProductList();
+    }
+
+    private void UpdateInventoryProductList()
+    {
+        if (InventoryProductsList is null) return;
+        var term = InventoryProductSearchBox?.Text.Trim() ?? "";
+        var matches = _products.Where(p => p.IsActive &&
+            (string.IsNullOrWhiteSpace(term) ||
+             p.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+             (p.Barcode?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+             (p.PLU?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)))
+            .OrderBy(p => p.Name)
+            .ToList();
+
+        InventoryProductsList.ItemsSource = matches;
+        var selected = matches.FirstOrDefault(p => p.Id == _inventorySelectedProductId)
+            ?? matches.FirstOrDefault();
+        InventoryProductsList.SelectedItem = selected;
+        if (selected is null)
+        {
+            _inventorySelectedProductId = null;
+            UpdateInventoryProductSummary(null);
+        }
+    }
+
+    private void InventoryProductsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (InventoryProductsList.SelectedItem is ProductDto product)
+        {
+            _inventorySelectedProductId = product.Id;
+            UpdateInventoryProductSummary(product);
+        }
+        else if (InventoryProductsList.Items.Count == 0)
+        {
+            UpdateInventoryProductSummary(null);
+        }
+    }
+
+    private void UpdateInventoryProductSummary(ProductDto? product)
+    {
+        if (InventorySelectedNameText is null) return;
+        if (product is null)
+        {
+            InventorySelectedNameText.Text = "No matching product";
+            InventorySelectedCodeText.Text = "Try another name, barcode or PLU.";
+            InventorySelectedStockText.Text = "—";
+            InventorySelectedPriceText.Text = "—";
+            InventorySelectedStatusText.Text = "No product selected. Stock movement is disabled until you select one.";
+            InventorySelectedStatusText.Foreground = (Brush)FindResource("MutedBrush");
+            return;
+        }
+
+        InventorySelectedNameText.Text = product.Name;
+        InventorySelectedCodeText.Text = $"Barcode: {product.Barcode ?? "Not assigned"}  ·  PLU: {product.PLU ?? "Not assigned"}";
+        InventorySelectedStockText.Text = product.QuantityInStock.ToString("N0") + " units";
+        InventorySelectedPriceText.Text = "₦" + product.SellingPrice.ToString("N2");
+        var low = product.QuantityInStock <= 5;
+        InventorySelectedStatusText.Text = low ? "LOW STOCK · Reorder or restock this item." : "Stock level healthy.";
+        InventorySelectedStatusText.Foreground = low
+            ? new SolidColorBrush(Color.FromRgb(217, 119, 6))
+            : new SolidColorBrush(Color.FromRgb(22, 163, 74));
+    }
+
     private async void AdjustStock_Click(object sender, RoutedEventArgs e)
     {
-        if (InventoryProductBox.SelectedValue is null ||
+        if (InventoryProductsList.SelectedItem is not ProductDto selectedProduct ||
             !int.TryParse(MovementQuantityBox.Text, out var quantity) || quantity <= 0)
         {
-            MessageBox.Show("Choose a product and enter a quantity greater than zero.", "Invalid stock movement", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Search for and select a product, then enter a quantity greater than zero.", "Invalid stock movement", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         try
         {
             var typeTag = (MovementTypeBox.SelectedItem as ComboBoxItem)?.Tag;
             var type = Convert.ToInt32(typeTag ?? 1);
-            var productId = Convert.ToInt32(InventoryProductBox.SelectedValue);
+            var productId = selectedProduct.Id;
             await _api.AdjustStockAsync(productId, new AdjustStockDto(type, quantity, NullIfEmpty(MovementNoteBox.Text)));
             MovementQuantityBox.Text = "1"; MovementNoteBox.Clear();
             await RefreshAllAsync();
