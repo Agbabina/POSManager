@@ -7,8 +7,8 @@
         Background="{DynamicResource AppBackgroundBrush}" FontFamily="{DynamicResource AppFontFamily}"
         Loaded="Window_Loaded" PreviewKeyDown="Window_PreviewKeyDown">
     <Grid>
-        <Grid.ColumnDefinitions><ColumnDefinition Width="236"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-        <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}">
+        <Grid.ColumnDefinitions><ColumnDefinition x:Name="RootSidebarColumn" Width="0"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Border x:Name="SidebarPanel" Grid.Column="0" Visibility="Collapsed" Background="{DynamicResource SidebarBrush}">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Top" Margin="22,26,22,24">
                     <Border Width="42" Height="42" CornerRadius="13" Background="{DynamicResource AccentBrush}" HorizontalAlignment="Left">
@@ -38,6 +38,7 @@
                     <TextBlock x:Name="PageSubtitle" Text="Fast checkout. Accurate stock. One connected store." FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Content="☰" Width="38" Height="36" Margin="0,0,10,0" ToolTip="Toggle navigation sidebar" Click="ToggleSidebar_Click"/>
                     <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="10,8" Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal">
                             <Ellipse x:Name="ConnectionDot" Width="8" Height="8" Fill="#F59E0B" VerticalAlignment="Center"/>
@@ -98,7 +99,7 @@
                                         </ScrollViewer>
                                     </DockPanel>
                                 </Border>
-                                <DataGrid x:Name="CartGrid" Grid.Row="2" MinHeight="145" HeadersVisibility="Column" ColumnHeaderHeight="40" RowHeight="76" IsReadOnly="False" CanUserAddRows="False" CanUserResizeColumns="True" SelectionMode="Single" SelectionUnit="FullRow" MinColumnWidth="65" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                <DataGrid x:Name="CartGrid" Grid.Row="2" MinHeight="190" HeadersVisibility="Column" ColumnHeaderHeight="38" RowHeight="64" Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextBrush}" RowBackground="{DynamicResource SurfaceBrush}" AlternatingRowBackground="{DynamicResource AppBackgroundBrush}" IsReadOnly="False" CanUserAddRows="False" CanUserResizeColumns="True" SelectionMode="Single" SelectionUnit="FullRow" MinColumnWidth="65" ScrollViewer.HorizontalScrollBarVisibility="Auto">
                                     <DataGrid.RowStyle>
                                         <Style TargetType="DataGridRow">
                                             <Setter Property="Margin" Value="0,3"/>
@@ -130,7 +131,7 @@
                                         <DataGridTextColumn Header="TOTAL (₦)" Binding="{Binding LineTotal, StringFormat={}{0:N2}}" Width="*" MinWidth="105" IsReadOnly="True"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
-                                <ScrollViewer Grid.Row="3" MaxHeight="340" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                                <ScrollViewer Grid.Row="3" MaxHeight="250" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
                                     <StackPanel>
                                     <Grid Margin="0,0,0,6"><TextBlock Text="Subtotal" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="SubtotalText" Text="₦0.00" HorizontalAlignment="Right" FontWeight="SemiBold"/></Grid>
                                     <Grid Margin="0,0,0,7"><TextBlock Text="Discount (%)" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/><ComboBox x:Name="DiscountPercentBox" Width="100" Height="32" HorizontalAlignment="Right" SelectedIndex="0" SelectionChanged="DiscountPercentBox_SelectionChanged"><ComboBoxItem Content="0%"/><ComboBoxItem Content="10%"/><ComboBoxItem Content="20%"/><ComboBoxItem Content="30%"/><ComboBoxItem Content="40%"/><ComboBoxItem Content="50%"/></ComboBox></Grid>
@@ -411,7 +412,7 @@
             </TabControl>
         </Grid>
 
-        <Border x:Name="CheckoutOverlay" Panel.ZIndex="100" Visibility="Collapsed"
+        <Border x:Name="CheckoutOverlay" Grid.ColumnSpan="2" Panel.ZIndex="100" Visibility="Collapsed"
                 Background="#B8001024" Padding="24">
             <Grid>
                 <Border Width="640" MaxWidth="900" MaxHeight="760" HorizontalAlignment="Center" VerticalAlignment="Center"
