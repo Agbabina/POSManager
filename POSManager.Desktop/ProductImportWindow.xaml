@@ -63,6 +63,7 @@
                 <Grid Margin="16">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <Button Content="Refresh history" Width="140" Height="36" HorizontalAlignment="Left" Click="RefreshHistory_Click"/>
+                    <Button Content="Rollback selected batch" Width="190" Height="36" Margin="152,0,0,0" HorizontalAlignment="Left" Click="RollbackBatch_Click" Background="#FEE2E2" Foreground="#B91C1C" BorderThickness="0"/>
                     <DataGrid x:Name="HistoryGrid" Grid.Row="1" Margin="0,12,0,0" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" Background="White" BorderBrush="#DCE4F0"/>
                 </Grid>
             </TabItem>
