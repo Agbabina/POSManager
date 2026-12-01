@@ -826,7 +826,7 @@ public partial class MainWindow : Window
             .Select(offset => DateTime.Today.AddDays(offset - 6))
             .ToList();
         var values = days.Select(day => _sales
-            .Where(s => s.SoldAt.ToLocalTime().Date == day.Date)
+            .Where(s => DateTime.SpecifyKind(s.SoldAt, DateTimeKind.Utc).ToLocalTime().Date == day.Date)
             .Sum(s => s.TotalAmount)).ToList();
         var max = Math.Max(1m, values.Max());
         for (var index = 0; index < days.Count; index++)
