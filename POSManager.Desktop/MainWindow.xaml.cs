@@ -17,6 +17,8 @@ public partial class MainWindow : Window
     private List<ProductDto> _products = [];
     private List<CategoryDto> _categories = [];
     private bool _loadingTheme;
+    private int? _editingProductId;
+    private bool _editingQuickAccess;
     private static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "POSManager", "desktop-settings.json");
@@ -298,13 +300,66 @@ public partial class MainWindow : Window
         }
         try
         {
-            await _api.CreateProductAsync(new CreateProductDto(
-                ProductNameBox.Text.Trim(), NullIfEmpty(ProductBarcodeBox.Text), NullIfEmpty(ProductPluBox.Text),
-                cost, price, stock, Convert.ToInt32(ProductCategoryBox.SelectedValue), false));
+            var name = ProductNameBox.Text.Trim();
+            var barcode = NullIfEmpty(ProductBarcodeBox.Text);
+            var plu = NullIfEmpty(ProductPluBox.Text);
+            var categoryId = Convert.ToInt32(ProductCategoryBox.SelectedValue);
+            if (_editingProductId.HasValue)
+            {
+                await _api.UpdateProductAsync(_editingProductId.Value, new UpdateProductDto(
+                    name, barcode, plu, cost, price, stock, categoryId, _editingQuickAccess));
+            }
+            else
+            {
+                await _api.CreateProductAsync(new CreateProductDto(
+                    name, barcode, plu, cost, price, stock, categoryId, false));
+            }
+            var wasEditing = _editingProductId.HasValue;
+            _editingProductId = null;
+            _editingQuickAccess = false;
+            SaveProductButton.Content = "Save product";
             ProductNameBox.Clear(); ProductBarcodeBox.Clear(); ProductPluBox.Clear();
             PurchasePriceBox.Text = "0"; SellingPriceBox.Text = "0"; OpeningStockBox.Text = "0";
             await RefreshAllAsync();
-            MessageBox.Show("Product created.", "Catalogue updated", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(wasEditing ? "Product updated." : "Product created.", "Catalogue updated", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void EditProduct_Click(object sender, RoutedEventArgs e)
+    {
+        if (ProductsGrid.SelectedItem is not ProductDto product)
+        {
+            MessageBox.Show("Select a product first.", "No product selected", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        _editingProductId = product.Id;
+        _editingQuickAccess = product.IsQuickAccess;
+        ProductNameBox.Text = product.Name;
+        ProductBarcodeBox.Text = product.Barcode ?? "";
+        ProductPluBox.Text = product.PLU ?? "";
+        PurchasePriceBox.Text = product.PurchasePrice.ToString("0.00");
+        SellingPriceBox.Text = product.SellingPrice.ToString("0.00");
+        OpeningStockBox.Text = product.QuantityInStock.ToString();
+        ProductCategoryBox.SelectedValue = product.CategoryId;
+        SaveProductButton.Content = "Update product";
+        ProductNameBox.Focus();
+    }
+
+    private async void CreateCategory_Click(object sender, RoutedEventArgs e)
+    {
+        var name = NewCategoryNameBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            MessageBox.Show("Enter a category name.", "Category name required", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        try
+        {
+            await _api.CreateCategoryAsync(new CreateCategoryDto(name, null));
+            NewCategoryNameBox.Clear();
+            await RefreshAllAsync();
+            MessageBox.Show("Category created.", "Categories updated", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -420,7 +475,7 @@ public partial class MainWindow : Window
 
     private void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!ReferenceEquals(sender, MainTabs)) return;
+        if (!ReferenceEquals(sender, MainTabs) || !ReferenceEquals(e.OriginalSource, MainTabs)) return;
         var titles = new[]
         {
             ("Cashier workspace", "Fast checkout. Accurate stock. One connected store."),
