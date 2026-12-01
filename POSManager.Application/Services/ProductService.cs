@@ -211,7 +211,8 @@ public class ProductService(
             product.QuantityInStock,
             product.CategoryId,
             product.Category.Name,
-            product.IsActive
+            product.IsActive,
+            product.IsQuickAccess
         );
     }
 }
