@@ -54,9 +54,9 @@
             <TabControl x:Name="MainTabs" Grid.Row="1" Background="Transparent" BorderThickness="0" SelectionChanged="MainTabs_SelectionChanged">
                 <TabItem Header="Cashier">
                     <Grid Margin="0,12,0,0">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                        <Border Grid.Row="0" Grid.ColumnSpan="3" Background="{DynamicResource SurfaceBrush}" CornerRadius="13" Padding="16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,14">
+                        <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="13" Padding="16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,14">
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <StackPanel>
@@ -71,19 +71,9 @@
                             </Grid>
                         </Border>
 
-                        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="13" Padding="16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                            <DockPanel>
-                                <Grid DockPanel.Dock="Top" Margin="0,0,0,14">
-                                    <StackPanel><TextBlock Text="Quick Access" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/><TextBlock Text="Your fastest-moving products, one tap away" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/></StackPanel>
-                                    <Button Content="Manage tiles" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="10,7" Background="{DynamicResource AccentSoftBrush}" Foreground="{DynamicResource AccentBrush}" Click="ManageQuickAccess_Click"/>
-                                </Grid>
-                                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                    <WrapPanel x:Name="QuickAccessPanel"/>
-                                </ScrollViewer>
-                            </DockPanel>
-                        </Border>
 
-                        <Border Grid.Row="1" Grid.Column="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="13" Padding="16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+
+                        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="13" Padding="16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                             <Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                 <Grid Grid.Row="0" Margin="0,0,0,8">
@@ -97,7 +87,18 @@
                                         <Button Content="Clear sale" Background="#FEE2E2" Foreground="#B91C1C" Padding="9,6" Click="ClearCart_Click" ToolTip="Clear the current sale"/>
                                     </StackPanel>
                                 </Grid>
-                                <DataGrid x:Name="CartGrid" Grid.Row="1" MinHeight="190" HeadersVisibility="Column" ColumnHeaderHeight="36" RowHeight="42" IsReadOnly="False" CanUserAddRows="False" CanUserResizeColumns="True" SelectionMode="Single" SelectionUnit="FullRow" MinColumnWidth="65" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                <Border Grid.Row="1" Background="{DynamicResource AppBackgroundBrush}" CornerRadius="10" Padding="10" Margin="0,0,0,10">
+                                    <DockPanel>
+                                        <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                                            <TextBlock Text="QUICK ACCESS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                                            <Button Content="Manage tiles" HorizontalAlignment="Right" Padding="9,5" FontSize="10" Background="{DynamicResource AccentSoftBrush}" Foreground="{DynamicResource AccentBrush}" Click="ManageQuickAccess_Click"/>
+                                        </Grid>
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                            <WrapPanel x:Name="QuickAccessPanel" Orientation="Horizontal"/>
+                                        </ScrollViewer>
+                                    </DockPanel>
+                                </Border>
+                                <DataGrid x:Name="CartGrid" Grid.Row="2" MinHeight="190" HeadersVisibility="Column" ColumnHeaderHeight="36" RowHeight="42" IsReadOnly="False" CanUserAddRows="False" CanUserResizeColumns="True" SelectionMode="Single" SelectionUnit="FullRow" MinColumnWidth="65" ScrollViewer.HorizontalScrollBarVisibility="Auto">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="ITEM" Binding="{Binding Name}" Width="2*" MinWidth="105" IsReadOnly="True"/>
                                         <DataGridTemplateColumn Header="QUANTITY" Width="100" MinWidth="90">
@@ -111,7 +112,7 @@
                                         <DataGridTextColumn Header="TOTAL (₦)" Binding="{Binding LineTotal, StringFormat={}{0:N2}}" Width="*" MinWidth="105" IsReadOnly="True"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
-                                <StackPanel Grid.Row="2" Margin="0,8,0,0">
+                                <StackPanel Grid.Row="3" Margin="0,8,0,0">
                                     <Grid Margin="0,0,0,6"><TextBlock Text="Subtotal" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="SubtotalText" Text="₦0.00" HorizontalAlignment="Right" FontWeight="SemiBold"/></Grid>
                                     <Grid Margin="0,0,0,7"><TextBlock Text="Discount (%)" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/><ComboBox x:Name="DiscountPercentBox" Width="100" Height="32" HorizontalAlignment="Right" SelectedIndex="0" SelectionChanged="DiscountPercentBox_SelectionChanged"><ComboBoxItem Content="0%"/><ComboBoxItem Content="10%"/><ComboBoxItem Content="20%"/><ComboBoxItem Content="30%"/><ComboBoxItem Content="40%"/><ComboBoxItem Content="50%"/></ComboBox></Grid>
                                     <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="10" Padding="10" Margin="0,0,0,8">
