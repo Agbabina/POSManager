@@ -113,6 +113,35 @@ namespace POSManager.Infrastructure.Persistence.Migrations
                 });
 
 
+            modelBuilder.Entity("POSManager.Core.Entities.StockMovement", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("TEXT");
+                    b.Property<int>("NewQuantity").HasColumnType("INTEGER");
+                    b.Property<string>("Note").HasMaxLength(500).HasColumnType("TEXT");
+                    b.Property<int>("PreviousQuantity").HasColumnType("INTEGER");
+                    b.Property<int>("ProductId").HasColumnType("INTEGER");
+                    b.Property<int>("QuantityChange").HasColumnType("INTEGER");
+                    b.Property<int>("Type").HasColumnType("INTEGER");
+                    b.HasKey("Id");
+                    b.HasIndex("CreatedAt");
+                    b.HasIndex("ProductId");
+                    b.ToTable("StockMovements", t =>
+                        {
+                            t.HasCheckConstraint("CK_StockMovement_NewQuantity", "\"NewQuantity\" >= 0");
+                            t.HasCheckConstraint("CK_StockMovement_PreviousQuantity", "\"PreviousQuantity\" >= 0");
+                            t.HasCheckConstraint("CK_StockMovement_QuantityChange", "\"QuantityChange\" <> 0");
+                        });
+                });
+
+            modelBuilder.Entity("POSManager.Core.Entities.StockMovement", b =>
+                {
+                    b.HasOne("POSManager.Core.Entities.Product", "Product")
+                        .WithMany().HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("POSManager.Core.Entities.Sale", b =>
                 {
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
