@@ -679,16 +679,38 @@ public partial class MainWindow : Window
         UpdateCartSummary();
     }
 
+    private void CartQuantity_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (sender is TextBox box)
+            box.SelectAll();
+    }
+
+    private void CartQuantity_PreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        e.Handled = e.Text.Any(character => !char.IsDigit(character));
+    }
+
     private void CartQuantity_LostFocus(object sender, RoutedEventArgs e)
     {
         if (sender is not TextBox box || box.DataContext is not CartLine line) return;
-        var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
-        if (line.Quantity < 1) line.Quantity = 1;
-        if (product is not null && line.Quantity > product.QuantityInStock)
+
+        if (!int.TryParse(box.Text, out var requestedQuantity))
         {
-            line.Quantity = product.QuantityInStock;
+            box.Text = line.Quantity.ToString();
+            return;
+        }
+
+        var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
+        requestedQuantity = Math.Max(1, requestedQuantity);
+
+        if (product is not null && requestedQuantity > product.QuantityInStock)
+        {
+            requestedQuantity = Math.Max(1, product.QuantityInStock);
             MessageBox.Show($"Only {product.QuantityInStock} unit(s) of {product.Name} are available.", "Stock limit", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
+
+        line.Quantity = requestedQuantity;
+        box.Text = line.Quantity.ToString();
         CartGrid.Items.Refresh();
         UpdateCartSummary();
     }
