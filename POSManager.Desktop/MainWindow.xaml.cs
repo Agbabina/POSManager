@@ -937,56 +937,112 @@ public partial class MainWindow : Window
 
     private void BuildSalesChart()
     {
-        SalesChartPanel.Children.Clear();
         var days = Enumerable.Range(0, 7)
             .Select(offset => DateTime.Today.AddDays(offset - 6))
             .ToList();
-        var values = days.Select(day => _sales
+        var revenue = days.Select(day => _sales
             .Where(s => DateTime.SpecifyKind(s.SoldAt, DateTimeKind.Utc).ToLocalTime().Date == day.Date)
             .Sum(s => s.TotalAmount)).ToList();
-        var max = Math.Max(1m, values.Max());
-        for (var index = 0; index < days.Count; index++)
+        var units = days.Select(day => _sales
+            .Where(s => DateTime.SpecifyKind(s.SoldAt, DateTimeKind.Utc).ToLocalTime().Date == day.Date)
+            .SelectMany(s => s.Items).Sum(item => item.Quantity)).ToList();
+        var labels = days.Select(day => day.ToString("ddd")).ToList();
+        DrawLineChart(RevenueLineChart, revenue.Select(value => (double)value).ToList(), labels,
+            value => "₦" + value.ToString("N0"));
+        DrawLineChart(UnitsLineChart, units.Select(value => (double)value).ToList(), labels,
+            value => value.ToString("N0") + " units");
+    }
+
+    private void SalesChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (RevenueLineChart is null || UnitsLineChart is null) return;
+        BuildSalesChart();
+    }
+
+    private void DrawLineChart(Canvas canvas, List<double> values, List<string> labels, Func<double, string> formatValue)
+    {
+        canvas.Children.Clear();
+        var width = Math.Max(320, canvas.ActualWidth);
+        var height = Math.Max(150, canvas.ActualHeight);
+        const double left = 34;
+        const double right = 18;
+        const double top = 20;
+        const double bottom = 28;
+        var plotWidth = width - left - right;
+        var plotHeight = height - top - bottom;
+        var max = Math.Max(1d, values.DefaultIfEmpty(0).Max() * 1.18d);
+
+        for (var grid = 0; grid <= 3; grid++)
         {
-            var revenueForDay = values[index];
-            var column = new StackPanel
+            var y = top + plotHeight * grid / 3d;
+            canvas.Children.Add(new System.Windows.Shapes.Line
             {
-                Width = 72,
-                Height = 122,
-                Margin = new Thickness(3, 0, 3, 0),
-                VerticalAlignment = VerticalAlignment.Bottom,
-                HorizontalAlignment = HorizontalAlignment.Center
+                X1 = left, X2 = width - right, Y1 = y, Y2 = y,
+                Stroke = (Brush)FindResource("BorderBrush"), StrokeThickness = 1
+            });
+        }
+
+        var points = values.Select((value, index) => new Point(
+            left + (labels.Count <= 1 ? plotWidth / 2 : plotWidth * index / (labels.Count - 1)),
+            top + plotHeight * (1d - value / max))).ToList();
+
+        for (var index = 0; index < points.Count - 1; index++)
+        {
+            canvas.Children.Add(new System.Windows.Shapes.Line
+            {
+                X1 = points[index].X, Y1 = points[index].Y,
+                X2 = points[index + 1].X, Y2 = points[index + 1].Y,
+                Stroke = (Brush)FindResource("AccentBrush"),
+                StrokeThickness = 3,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round
+            });
+        }
+
+        for (var index = 0; index < points.Count; index++)
+        {
+            var point = points[index];
+            var marker = new System.Windows.Shapes.Ellipse
+            {
+                Width = 9, Height = 9,
+                Fill = (Brush)FindResource("AccentBrush"),
+                Stroke = (Brush)FindResource("SurfaceBrush"),
+                StrokeThickness = 2,
+                ToolTip = $"{labels[index]}: {formatValue(values[index])}"
             };
-            column.Children.Add(new TextBlock
+            Canvas.SetLeft(marker, point.X - 4.5);
+            Canvas.SetTop(marker, point.Y - 4.5);
+            canvas.Children.Add(marker);
+
+            var dayLabel = new TextBlock
             {
-                Text = revenueForDay == 0 ? "₦0" : revenueForDay.ToString("₦#,##0"),
+                Text = labels[index],
                 FontSize = 9,
                 Foreground = (Brush)FindResource("MutedBrush"),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 3)
-            });
-            var barArea = new Grid { Height = 88, VerticalAlignment = VerticalAlignment.Bottom };
-            barArea.Children.Add(new Border
+                Width = 34,
+                TextAlignment = TextAlignment.Center
+            };
+            Canvas.SetLeft(dayLabel, point.X - 17);
+            Canvas.SetTop(dayLabel, height - bottom + 5);
+            canvas.Children.Add(dayLabel);
+
+            if (values[index] > 0)
             {
-                Width = 25,
-                Height = Math.Max(4, 78 * (double)(revenueForDay / max)),
-                Background = (Brush)FindResource("AccentBrush"),
-                CornerRadius = new CornerRadius(5, 5, 1, 1),
-                VerticalAlignment = VerticalAlignment.Bottom,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                ToolTip = $"{days[index]:ddd, dd MMM}: ₦{revenueForDay:N2}"
-            });
-            column.Children.Add(barArea);
-            column.Children.Add(new TextBlock
-            {
-                Text = days[index].ToString("ddd"),
-                FontSize = 9,
-                Foreground = (Brush)FindResource("MutedBrush"),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 3, 0, 0)
-            });
-            SalesChartPanel.Children.Add(column);
+                var valueLabel = new TextBlock
+                {
+                    Text = formatValue(values[index]),
+                    FontSize = 8,
+                    Foreground = (Brush)FindResource("TextBrush"),
+                    Width = 70,
+                    TextAlignment = TextAlignment.Center
+                };
+                Canvas.SetLeft(valueLabel, Math.Clamp(point.X - 35, 0, width - 70));
+                Canvas.SetTop(valueLabel, Math.Max(0, point.Y - 19));
+                canvas.Children.Add(valueLabel);
+            }
         }
     }
+
     private async void RefreshInventory_Click(object sender, RoutedEventArgs e)
     {
         try { await RefreshInventoryAsync(); }
