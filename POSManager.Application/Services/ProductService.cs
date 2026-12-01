@@ -1,13 +1,15 @@
 ﻿
 using POSManager.Application.DTOs.Products;
 using POSManager.Core.Entities;
+using POSManager.Core.Enums;
 using POSManager.Core.Interfaces;
 
 namespace POSManager.Application.Services;
 
 public class ProductService(
     IProductRepository productRepository,
-    ICategoryRepository categoryRepository)
+    ICategoryRepository categoryRepository,
+    IInventoryRepository inventoryRepository)
 {
     public async Task<List<ProductResponse>> GetAllAsync()
     {
@@ -49,6 +51,19 @@ public class ProductService(
         };
 
         await productRepository.AddAsync(product);
+        if (product.QuantityInStock > 0)
+        {
+            await inventoryRepository.AddMovementAsync(new StockMovement
+            {
+                Product = product,
+                Type = StockMovementType.StockIn,
+                QuantityChange = product.QuantityInStock,
+                PreviousQuantity = 0,
+                NewQuantity = product.QuantityInStock,
+                Note = "Opening stock",
+                CreatedAt = DateTime.UtcNow
+            });
+        }
         await productRepository.SaveChangesAsync();
 
         var savedProduct = await productRepository.GetByIdAsync(product.Id);
@@ -79,9 +94,24 @@ public class ProductService(
         product.PLU = Normalize(request.PLU);
         product.PurchasePrice = request.PurchasePrice;
         product.SellingPrice = request.SellingPrice;
+        var previousStock = product.QuantityInStock;
         product.QuantityInStock = request.QuantityInStock;
         product.CategoryId = request.CategoryId;
         product.IsQuickAccess = request.IsQuickAccess;
+
+        if (previousStock != product.QuantityInStock)
+        {
+            await inventoryRepository.AddMovementAsync(new StockMovement
+            {
+                Product = product,
+                Type = StockMovementType.Adjustment,
+                QuantityChange = product.QuantityInStock - previousStock,
+                PreviousQuantity = previousStock,
+                NewQuantity = product.QuantityInStock,
+                Note = "Stock changed during product edit",
+                CreatedAt = DateTime.UtcNow
+            });
+        }
 
         productRepository.Update(product);
         await productRepository.SaveChangesAsync();
