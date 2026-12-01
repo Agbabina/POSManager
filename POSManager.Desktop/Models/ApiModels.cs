@@ -3,6 +3,7 @@ namespace POSManager.Desktop.Models;
 public sealed record ProductDto(int Id, string Name, string? Barcode, string? PLU, decimal PurchasePrice, decimal SellingPrice, int QuantityInStock, int CategoryId, string CategoryName, bool IsActive, bool IsQuickAccess);
 public sealed record CategoryDto(int Id, string Name, string? Description);
 public sealed record CreateProductDto(string Name, string? Barcode, string? PLU, decimal PurchasePrice, decimal SellingPrice, int QuantityInStock, int CategoryId, bool IsQuickAccess);
+public sealed record UpdateProductDto(string Name, string? Barcode, string? PLU, decimal PurchasePrice, decimal SellingPrice, int QuantityInStock, int CategoryId, bool IsQuickAccess);
 public sealed record CreateCategoryDto(string Name, string? Description);
 public sealed record CreateSaleDto(List<CreateSaleItemDto> Items, decimal DiscountAmount, List<CreatePaymentDto> Payments);
 public sealed record CreateSaleItemDto(int ProductId, int Quantity);
