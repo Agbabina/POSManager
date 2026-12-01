@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="POSManager.Api/POSManager.Api.csproj" />
+  <Project Path="POSManager.Application/POSManager.Application.csproj" />
+  <Project Path="POSManager.Core/POSManager.Core.csproj" />
+  <Project Path="POSManager.Desktop/POSManager.Desktop.csproj" />
+  <Project Path="POSManager.Infrastructure/POSManager.Infrastructure.csproj" />
+</Solution>
