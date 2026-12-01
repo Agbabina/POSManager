@@ -1359,6 +1359,12 @@ public partial class MainWindow : Window
 
     private void NavCashier_Click(object sender, RoutedEventArgs e) => Navigate(0, "Cashier workspace", "Fast checkout. Accurate stock. One connected store.");
     private void NavProducts_Click(object sender, RoutedEventArgs e) => Navigate(1, "Product catalogue", "Manage your products, barcodes, categories and Quick Access.");
+    private async void NavProductImport_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new ProductImportWindow(_api) { Owner = this };
+        window.ShowDialog();
+        await RefreshAllAsync();
+    }
     private void NavInventory_Click(object sender, RoutedEventArgs e) => Navigate(2, "Inventory control", "Track stock movement and keep an eye on low-stock products.");
     private void NavSales_Click(object sender, RoutedEventArgs e) => Navigate(3, "Sales history", "Review transactions from every connected cashier.");
     private void NavSettings_Click(object sender, RoutedEventArgs e) => Navigate(4, "Terminal settings", "Configure your connection and personalize the interface.");
