@@ -52,6 +52,7 @@ public sealed class PosApiClient
     public async Task<ProductDto> FindBarcodeAsync(string barcode) => await Read<ProductDto>(await _http.GetAsync($"api/Product/barcode/{Uri.EscapeDataString(barcode)}"));
     public async Task<ProductDto> CreateProductAsync(CreateProductDto request) => await Read<ProductDto>(await _http.PostAsJsonAsync("api/Product", request, JsonOptions));
     public async Task<CategoryDto> CreateCategoryAsync(CreateCategoryDto request) => await Read<CategoryDto>(await _http.PostAsJsonAsync("api/Category", request, JsonOptions));
+    public async Task<ProductDto> UpdateProductAsync(int id, UpdateProductDto request) => await Read<ProductDto>(await _http.PutAsJsonAsync($"api/Product/{id}", request, JsonOptions));
     public async Task<SaleDto> CheckoutAsync(CreateSaleDto request) => await Read<SaleDto>(await _http.PostAsJsonAsync("api/Sale/checkout", request, JsonOptions));
     public async Task<StockMovementDto> AdjustStockAsync(int productId, AdjustStockDto request) => await Read<StockMovementDto>(await _http.PostAsJsonAsync($"api/Inventory/products/{productId}/adjust", request, JsonOptions));
     public async Task SetQuickAccessAsync(int id, bool enabled)
