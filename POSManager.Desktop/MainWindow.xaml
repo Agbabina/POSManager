@@ -104,13 +104,23 @@
                                 <DataGrid x:Name="CartGrid" Grid.Row="1" SelectionMode="Single" SelectionUnit="FullRow">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="ITEM" Binding="{Binding Name}" Width="*"/>
-                                        <DataGridTextColumn Header="QTY" Binding="{Binding Quantity}" Width="48"/>
+                                        <DataGridTemplateColumn Header="QTY" Width="132">
+    <DataGridTemplateColumn.CellTemplate>
+        <DataTemplate>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Button Content="−" Width="27" Height="25" Padding="0" Tag="{Binding}" Click="CartLineDecrease_Click"/>
+                <TextBox Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" Width="38" Height="25" Margin="4,0" Padding="2" TextAlignment="Center" VerticalContentAlignment="Center" LostFocus="CartQuantity_LostFocus"/>
+                <Button Content="＋" Width="27" Height="25" Padding="0" Tag="{Binding}" Click="CartLineIncrease_Click"/>
+            </StackPanel>
+        </DataTemplate>
+    </DataGridTemplateColumn.CellTemplate>
+</DataGridTemplateColumn>
                                         <DataGridTextColumn Header="PRICE" Binding="{Binding LineTotal, StringFormat={}{0:N2}}" Width="88"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                                 <StackPanel Grid.Row="2" Margin="0,14,0,0">
                                     <Grid Margin="0,0,0,8"><TextBlock Text="Subtotal" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="SubtotalText" Text="₦0.00" HorizontalAlignment="Right" FontWeight="SemiBold"/></Grid>
-                                    <Grid Margin="0,0,0,10"><TextBlock Text="Discount (₦)" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/><TextBox x:Name="DiscountBox" Width="110" HorizontalAlignment="Right" Text="0" TextChanged="DiscountBox_TextChanged"/></Grid>
+                                    <Grid Margin="0,0,0,10"><TextBlock Text="Discount (%)" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/><ComboBox x:Name="DiscountPercentBox" Width="110" HorizontalAlignment="Right" SelectedIndex="0" SelectionChanged="DiscountPercentBox_SelectionChanged"><ComboBoxItem Content="0%"/><ComboBoxItem Content="10%"/><ComboBoxItem Content="20%"/><ComboBoxItem Content="30%"/><ComboBoxItem Content="40%"/><ComboBoxItem Content="50%"/></ComboBox></Grid>
                                     <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="10" Padding="13" Margin="0,0,0,12">
                                         <Grid><TextBlock Text="TOTAL DUE" Foreground="{DynamicResource AccentBrush}" FontWeight="Bold" FontSize="11" VerticalAlignment="Center"/><TextBlock x:Name="TotalText" Text="₦0.00" Foreground="{DynamicResource AccentBrush}" FontSize="22" FontWeight="Bold" HorizontalAlignment="Right"/></Grid>
                                     </Border>
@@ -299,11 +309,19 @@
                             </Grid>
                             <Border DockPanel.Dock="Top" Background="{DynamicResource AppBackgroundBrush}" CornerRadius="10" Padding="12" Margin="0,0,0,12">
                                 <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                     <StackPanel><TextBlock Text="REVENUE RECORDED" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="SalesTotalText" Text="₦0.00" FontSize="21" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,0"/></StackPanel>
                                     <StackPanel Grid.Column="1"><TextBlock Text="TRANSACTIONS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="SalesCountText" Text="0" FontSize="21" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,0"/></StackPanel>
                                     <StackPanel Grid.Column="2"><TextBlock Text="AVERAGE SALE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="SalesAverageText" Text="₦0.00" FontSize="21" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,0"/></StackPanel>
+                                    <StackPanel Grid.Column="3"><TextBlock Text="UNITS SOLD" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="SalesUnitsText" Text="0" FontSize="21" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,0"/></StackPanel>
+                                    <StackPanel Grid.Column="4"><TextBlock Text="TOP PRODUCT" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="SalesTopProductText" Text="—" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,7,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
                                 </Grid>
+                            </Border>
+                            <Border DockPanel.Dock="Top" Background="{DynamicResource AppBackgroundBrush}" CornerRadius="10" Padding="12" Margin="0,0,0,12" Height="175">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="REVENUE TREND · LAST 7 DAYS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+                                    <StackPanel x:Name="SalesChartPanel" Orientation="Horizontal" HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Height="125"/>
+                                </DockPanel>
                             </Border>
                             <DataGrid x:Name="SalesGrid">
                                 <DataGrid.Columns>
