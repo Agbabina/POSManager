@@ -225,7 +225,31 @@
                             <StackPanel>
                                 <TextBlock Text="Stock movement" FontSize="18" FontWeight="Bold"/>
                                 <TextBlock Text="Record stock received, issued or counted." Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,4,0,18"/>
-                                <TextBlock Text="Product" FontWeight="SemiBold" FontSize="11"/><ComboBox x:Name="InventoryProductBox" DisplayMemberPath="Name" SelectedValuePath="Id" Margin="0,6,0,14" Height="39"/>
+                                <TextBlock Text="Find product" FontWeight="SemiBold" FontSize="11"/>
+                                <TextBox x:Name="InventoryProductSearchBox" Margin="0,6,0,8" Height="38" ToolTip="Search by product name, barcode or PLU" TextChanged="InventoryProductSearchBox_TextChanged"/>
+                                <ListBox x:Name="InventoryProductsList" Height="142" Margin="0,0,0,10" SelectionChanged="InventoryProductsList_SelectionChanged" BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource AppBackgroundBrush}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="3,5">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock FontSize="10" Foreground="{DynamicResource MutedBrush}" Text="{Binding Barcode, StringFormat=Barcode: {0}}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <Border Background="{DynamicResource AppBackgroundBrush}" CornerRadius="9" Padding="10" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="SELECTED PRODUCT" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
+                                        <TextBlock x:Name="InventorySelectedNameText" Text="Choose a product" FontSize="14" FontWeight="Bold" Margin="0,4,0,2" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="InventorySelectedCodeText" Text="Barcode / PLU" FontSize="10" Foreground="{DynamicResource MutedBrush}"/>
+                                        <Grid Margin="0,9,0,0">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <StackPanel><TextBlock Text="CURRENT STOCK" FontSize="9" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="InventorySelectedStockText" Text="—" FontSize="20" FontWeight="Bold" Margin="0,2,0,0"/></StackPanel>
+                                            <StackPanel Grid.Column="1"><TextBlock Text="SELLING PRICE" FontSize="9" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="InventorySelectedPriceText" Text="₦0.00" FontSize="14" FontWeight="SemiBold" Margin="0,5,0,0"/></StackPanel>
+                                        </Grid>
+                                        <TextBlock x:Name="InventorySelectedStatusText" Text="Select a product to monitor its stock." FontSize="10" Foreground="{DynamicResource MutedBrush}" Margin="0,7,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
                                 <TextBlock Text="Movement type" FontWeight="SemiBold" FontSize="11"/><ComboBox x:Name="MovementTypeBox" SelectedIndex="0" Margin="0,6,0,14" Height="39"><ComboBoxItem Content="Stock in" Tag="1"/><ComboBoxItem Content="Stock out" Tag="2"/><ComboBoxItem Content="Set stock count" Tag="3"/></ComboBox>
                                 <TextBlock Text="Quantity" FontWeight="SemiBold" FontSize="11"/><TextBox x:Name="MovementQuantityBox" Text="1" Margin="0,6,0,14"/>
                                 <TextBlock Text="Note (optional)" FontWeight="SemiBold" FontSize="11"/><TextBox x:Name="MovementNoteBox" Height="70" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,6,0,18"/>
