@@ -418,7 +418,86 @@ public partial class MainWindow : Window
         var term = ProductFilterBox.Text.Trim();
         ProductsGrid.ItemsSource = _products.Where(p => p.IsActive &&
             (p.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-             (p.Barcode?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false))).ToList();
+             (p.Barcode?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+             (p.PLU?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+             (_categories.FirstOrDefault(category => category.Id == p.CategoryId)?.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)))
+            .ToList();
+    }
+
+    private void SalesFilterBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (SalesGrid is null) return;
+        var term = SalesFilterBox.Text.Trim();
+        SalesGrid.ItemsSource = _sales.Where(s =>
+            s.ReceiptNumber.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
+
+    private void ProductsGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (ProductsGrid.SelectedItem is ProductDto)
+            EditProduct_Click(sender, e);
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F2)
+        {
+            BarcodeBox.Focus();
+            BarcodeBox.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F4)
+        {
+            Checkout_Click(sender, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && BarcodeBox.IsKeyboardFocusWithin)
+        {
+            BarcodeBox.Clear();
+            e.Handled = true;
+        }
+    }
+
+    private void IncreaseCartLine_Click(object sender, RoutedEventArgs e)
+    {
+        if (CartGrid.SelectedItem is not CartLine line) return;
+        var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
+        if (product is null || line.Quantity >= product.QuantityInStock)
+        {
+            MessageBox.Show("There is not enough stock to increase this quantity.", "Stock limit", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        line.Quantity++;
+        CartGrid.Items.Refresh();
+        UpdateCartSummary();
+    }
+
+    private void DecreaseCartLine_Click(object sender, RoutedEventArgs e)
+    {
+        if (CartGrid.SelectedItem is not CartLine line) return;
+        if (line.Quantity <= 1) _cart.Remove(line);
+        else
+        {
+            line.Quantity--;
+            CartGrid.Items.Refresh();
+        }
+        UpdateCartSummary();
+    }
+
+    private void CancelProductEdit_Click(object sender, RoutedEventArgs e)
+    {
+        _editingProductId = null;
+        _editingQuickAccess = false;
+        SaveProductButton.Content = "Save product";
+        ProductQuickAccessCheck.IsChecked = false;
+        ProductNameBox.Clear();
+        ProductBarcodeBox.Clear();
+        ProductPluBox.Clear();
+        PurchasePriceBox.Text = "0";
+        SellingPriceBox.Text = "0";
+        OpeningStockBox.Text = "0";
+        if (_categories.Count > 0) ProductCategoryBox.SelectedIndex = 0;
+        ProductNameBox.Focus();
     }
 
     private async void AdjustStock_Click(object sender, RoutedEventArgs e)
