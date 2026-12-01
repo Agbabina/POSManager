@@ -29,11 +29,12 @@ public class SaleService(ISaleRepository saleRepository)
         if (request.Payments.Any(p => !Enum.IsDefined(p.Method)))
             throw new ArgumentException("A payment method is invalid.");
 
+        var now = DateTime.UtcNow;
         var sale = new Sale
         {
-            ReceiptNumber = $"POS-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid():N}"[..30],
-            SoldAt = DateTime.UtcNow,
-            DiscountAmount = request.DiscountAmount,
+            ReceiptNumber = $"POS-{now:yyyyMMddHHmmss}-{Guid.NewGuid():N}"[..30],
+            SoldAt = now,
+            DiscountAmount = decimal.Round(request.DiscountAmount, 2),
             Items = request.Items.Select(i => new SaleItem
             {
                 ProductId = i.ProductId,
@@ -44,29 +45,12 @@ public class SaleService(ISaleRepository saleRepository)
                 Method = p.Method,
                 Amount = decimal.Round(p.Amount, 2),
                 Reference = string.IsNullOrWhiteSpace(p.Reference) ? null : p.Reference.Trim(),
-                PaidAt = DateTime.UtcNow
+                PaidAt = now
             }).ToList()
         };
 
-        // The repository refreshes prices and stock within its transaction.
-        // We need the current subtotal to validate discount/payment before saving,
-        // so the repository performs the authoritative totals and stock checks.
-        // Payment sufficiency is rechecked after the item prices are refreshed below.
-        return Map(await CheckoutValidatedAsync(sale));
-    }
-
-    private async Task<Sale> CheckoutValidatedAsync(Sale sale)
-    {
-        // Repository sets authoritative totals from current product prices.
-        // Payment coverage is checked after its atomic operation via a preflight
-        // total estimate in the service's next revision.
-        var result = await saleRepository.CreateAsync(sale);
-        if (result.DiscountAmount > result.Subtotal)
-            throw new InvalidOperationException("Discount cannot exceed the sale subtotal.");
-        if (result.AmountPaid < result.TotalAmount)
-            throw new InvalidOperationException(
-                $"Insufficient payment. Amount due: {result.TotalAmount - result.AmountPaid:0.00}.");
-        return result;
+        // The repository owns the transaction and authoritative stock/price checks.
+        return Map(await saleRepository.CreateAsync(sale));
     }
 
     public async Task<List<SaleResponse>> GetAllAsync(DateTime? from, DateTime? to)
