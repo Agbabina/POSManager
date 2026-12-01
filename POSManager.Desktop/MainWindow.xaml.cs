@@ -167,7 +167,7 @@ public partial class MainWindow : Window
         try
         {
             ProductDto? product = null;
-            if (_products.Any(p => p.Barcode == term))
+            if (_products.Any(p => p.IsActive && p.Barcode == term))
                 product = _products.First(p => p.Barcode == term && p.IsActive);
             else
             {
@@ -252,7 +252,12 @@ public partial class MainWindow : Window
             MessageBox.Show("Add at least one product before checkout.", "Empty cart", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        if (Discount > Subtotal)
+        if (!decimal.TryParse(DiscountBox.Text, out var discountAmount) || discountAmount < 0)
+        {
+            MessageBox.Show("Enter a valid non-negative discount amount.", "Invalid discount", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (discountAmount > Subtotal)
         {
             MessageBox.Show("Discount cannot be greater than the subtotal.", "Invalid discount", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -278,7 +283,7 @@ public partial class MainWindow : Window
             }
             var request = new CreateSaleDto(
                 _cart.Select(x => new CreateSaleItemDto(x.ProductId, x.Quantity)).ToList(),
-                Discount,
+                discountAmount,
                 payments);
             var sale = await _api.CheckoutAsync(request);
             MessageBox.Show(
