@@ -33,6 +33,9 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.IsActive)
             .HasDefaultValue(true);
 
+        builder.Property(p => p.IsQuickAccess)
+            .HasDefaultValue(false);
+
         builder.HasIndex(p => p.Barcode)
             .IsUnique()
             .HasFilter("\"Barcode\" IS NOT NULL");
