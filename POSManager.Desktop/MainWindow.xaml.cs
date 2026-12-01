@@ -780,7 +780,7 @@ public partial class MainWindow : Window
             PageTitle.Text = titles[MainTabs.SelectedIndex].Item1;
             PageSubtitle.Text = titles[MainTabs.SelectedIndex].Item2;
             if (MainTabs.SelectedIndex == 0)
-                Dispatcher.BeginInvoke(() => BarcodeBox.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+                Dispatcher.BeginInvoke(new Action(() => BarcodeBox.Focus()), System.Windows.Threading.DispatcherPriority.Input);
             if (MainTabs.SelectedIndex == 1)
                 UpdateSelectedProductPanel();
         }
