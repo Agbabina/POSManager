@@ -128,7 +128,7 @@
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="AMOUNT RECEIVED" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="2,0,0,4"/>
-                                            <TextBox x:Name="PaymentAmountBox" Height="36" MinHeight="36" Text="0" ToolTip="Amount received for the selected payment method"/>
+                                            <TextBox x:Name="PaymentAmountBox" Height="36" MinHeight="36" Text="0" ToolTip="Amount received for the selected payment method" TextChanged="PaymentAmountBox_TextChanged"/>
                                         </StackPanel>
                                     </Grid>
                                     <TextBox x:Name="PaymentReferenceBox" Margin="0,2,0,5" Height="34" MinHeight="34" Padding="9,5" ToolTip="Payment reference (optional)" />
@@ -142,7 +142,7 @@
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="SECOND AMOUNT" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="2,0,0,4"/>
-                                            <TextBox x:Name="SecondaryPaymentAmountBox" Height="34" MinHeight="34" Text="0" ToolTip="Optional second payment amount"/>
+                                            <TextBox x:Name="SecondaryPaymentAmountBox" Height="34" MinHeight="34" Text="0" ToolTip="Optional second payment amount" TextChanged="SecondaryPaymentAmountBox_TextChanged"/>
                                         </StackPanel>
                                     </Grid>
                                     <Border Background="{DynamicResource AppBackgroundBrush}" CornerRadius="8" Padding="9" Margin="0,0,0,7">
