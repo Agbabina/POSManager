@@ -679,6 +679,40 @@ public partial class MainWindow : Window
         UpdateCartSummary();
     }
 
+    private void CartGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
+    {
+        if (e.EditAction != DataGridEditAction.Commit ||
+            !string.Equals(e.Column.Header?.ToString(), "QTY (DOUBLE-CLICK TO EDIT)", StringComparison.Ordinal) ||
+            e.Row.Item is not CartLine line ||
+            e.EditingElement is not TextBox editor)
+            return;
+
+        if (!int.TryParse(editor.Text, out var requestedQuantity) || requestedQuantity < 1)
+        {
+            requestedQuantity = 1;
+            editor.Text = "1";
+        }
+
+        var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
+        if (product is not null && requestedQuantity > product.QuantityInStock)
+        {
+            requestedQuantity = product.QuantityInStock;
+            editor.Text = requestedQuantity.ToString();
+            MessageBox.Show(
+                $"Only {product.QuantityInStock} unit(s) of {product.Name} are available. Quantity adjusted to available stock.",
+                "Stock limit",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+
+        line.Quantity = requestedQuantity;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            CartGrid.Items.Refresh();
+            UpdateCartSummary();
+        }), DispatcherPriority.Background);
+    }
+
     private void CartQuantity_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         if (sender is TextBox box)
