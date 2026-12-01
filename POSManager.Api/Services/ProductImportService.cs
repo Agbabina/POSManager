@@ -66,6 +66,25 @@ public sealed class ProductImportService
 
     public bool TryGetPreview(string token, out List<ImportRowResult> rows) => Previews.TryGetValue(token, out rows!);
     public string GetPreviewFileName(string token) => PreviewFiles.TryGetValue(token, out var name) ? name : "Product import";
+    public ImportPreview MarkExistingDuplicates(string token, IEnumerable<string?> barcodes, IEnumerable<string?> plusCodes)
+    {
+        if (!Previews.TryGetValue(token, out var rows))
+            throw new InvalidOperationException("Import preview expired.");
+        var knownBarcodes = barcodes.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var knownPlus = plusCodes.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var updated = rows.Select(row =>
+        {
+            if (row.Status != "Valid" || row.Product is null) return row;
+            var duplicate = (row.Product.Barcode is not null && knownBarcodes.Contains(row.Product.Barcode)) ||
+                            (row.Product.PLU is not null && knownPlus.Contains(row.Product.PLU));
+            return duplicate ? row with { Status = "Duplicate", Error = "Barcode or PLU already exists in POSManager." } : row;
+        }).ToList();
+        Previews[token] = updated;
+        return new ImportPreview(token, GetPreviewFileName(token), updated.Count,
+            updated.Count(x => x.Status == "Valid"), updated.Count(x => x.Status == "Invalid"),
+            updated.Count(x => x.Status == "Duplicate"), updated);
+    }
+
     public void CompletePreview(string token)
     {
         Previews.TryRemove(token, out _);
