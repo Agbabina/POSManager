@@ -425,6 +425,34 @@ public partial class MainWindow : Window
         try { await RefreshInventoryAsync(); }
         catch (Exception ex) { ShowError(ex); }
     }
+    private void RemoveCartLine_Click(object sender, RoutedEventArgs e)
+    {
+        if (CartGrid.SelectedItem is not CartLine line) return;
+        _cart.Remove(line);
+        UpdateCartSummary();
+    }
+
+    private void ViewReceipt_Click(object sender, RoutedEventArgs e)
+    {
+        if (SalesGrid.SelectedItem is not SaleDto sale)
+        {
+            MessageBox.Show("Select a sale to view its receipt.", "No sale selected", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var lines = sale.Items.Select(i => $"{i.ProductName}  x{i.Quantity}   ₦{i.LineTotal:N2}");
+        var payments = sale.Payments.Select(p => $"{PaymentName(p.Method)}   ₦{p.Amount:N2}");
+        var receipt = $"POSMANAGER\nRECEIPT: {sale.ReceiptNumber}\nDATE: {sale.SoldAt:g}\n\n{string.Join("\n", lines)}\n\nSubtotal: ₦{sale.Subtotal:N2}\nDiscount: ₦{sale.DiscountAmount:N2}\nTOTAL: ₦{sale.TotalAmount:N2}\n\nPAYMENTS\n{string.Join("\n", payments)}\nPaid: ₦{sale.AmountPaid:N2}\nChange: ₦{sale.Change:N2}";
+        MessageBox.Show(receipt, "Receipt preview", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private static string PaymentName(int method) => method switch
+    {
+        1 => "Cash",
+        2 => "Transfer",
+        3 => "Card",
+        _ => "Other"
+    };
+
     private async void RefreshSales_Click(object sender, RoutedEventArgs e)
     {
         try { await RefreshSalesAsync(); }
