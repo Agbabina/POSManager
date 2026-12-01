@@ -24,6 +24,7 @@
                     <TextBlock Text="WORKSPACE" Foreground="#7183A4" FontSize="10" FontWeight="Bold" Margin="24,0,0,10"/>
                     <Button x:Name="NavCashier" Content="▦   Cashier / Checkout" HorizontalContentAlignment="Left" Margin="12,2" Background="#263A5E" Click="NavCashier_Click"/>
                     <Button x:Name="NavProducts" Content="▤   Products" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavProducts_Click"/>
+                    <Button x:Name="NavProductImport" Content="⇧   Import products" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavProductImport_Click"/>
                     <Button x:Name="NavInventory" Content="▧   Inventory" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavInventory_Click"/>
                     <Button x:Name="NavSales" Content="▥   Sales history" HorizontalContentAlignment="Left" Margin="12,2" Background="Transparent" Foreground="#D5DDF0" Click="NavSales_Click"/>
                     <TextBlock Text="PREFERENCES" Foreground="#7183A4" FontSize="10" FontWeight="Bold" Margin="24,28,0,10"/>
