@@ -7,9 +7,9 @@ namespace POSManager.Desktop.Services;
 
 public sealed class PosApiClient
 {
-    private readonly HttpClient _http = new();
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(5) };
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-    public string BaseUrl { get; private set; } = "http://127.0.0.1:5080/";
+    public string BaseUrl { get; private set; } = "http://localhost:5080/";
 
     public PosApiClient() => SetBaseUrl(BaseUrl);
 
@@ -48,7 +48,35 @@ public sealed class PosApiClient
     }
 
     private async Task<List<T>> GetList<T>(string path) => await Read<List<T>>(await _http.GetAsync(path));
-    public async Task<bool> CheckHealthAsync() { try { return (await _http.GetAsync("health")).IsSuccessStatusCode; } catch { return false; } }
+    public async Task<bool> CheckHealthAsync()
+    {
+        try
+        {
+            using var response = await _http.GetAsync("health");
+            if (response.IsSuccessStatusCode) return true;
+        }
+        catch (HttpRequestException) { }
+        catch (TaskCanceledException) { }
+
+        // A saved desktop setting may contain an obsolete loopback hostname.
+        // Retry the standard local API addresses before reporting the API offline.
+        foreach (var fallback in new[] { "http://localhost:5080/", "http://127.0.0.1:5080/" })
+        {
+            if (string.Equals(BaseUrl, fallback, StringComparison.OrdinalIgnoreCase)) continue;
+            try
+            {
+                using var probe = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
+                using var response = await probe.GetAsync(new Uri(new Uri(fallback), "health"));
+                if (!response.IsSuccessStatusCode) continue;
+                SetBaseUrl(fallback);
+                return true;
+            }
+            catch (HttpRequestException) { }
+            catch (TaskCanceledException) { }
+        }
+
+        return false;
+    }
     public Task<List<ProductDto>> GetProductsAsync() => GetList<ProductDto>("api/Product");
     public Task<List<ProductDto>> GetQuickAccessAsync() => GetList<ProductDto>("api/Product/quick-access");
     public Task<List<CategoryDto>> GetCategoriesAsync() => GetList<CategoryDto>("api/Category");
