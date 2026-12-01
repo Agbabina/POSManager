@@ -235,7 +235,7 @@
                                 <TextBlock Text="Point this terminal at the computer hosting the POS API. On the host laptop, use localhost. On the second laptop, use the host laptop's LAN IP." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,6,0,18"/>
                                 <TextBlock Text="API base address" FontWeight="SemiBold" FontSize="11"/>
                                 <TextBox x:Name="ApiUrlBox" Text="http://127.0.0.1:5080/" Margin="0,7,0,14"/>
-                                <Button Content="Save connection & test" Height="43" HorizontalAlignment="Left" Click="SaveConnection_Click"/>
+                                <Button Content="Save connection &amp; test" Height="43" HorizontalAlignment="Left" Click="SaveConnection_Click"/>
                                 <TextBlock x:Name="SettingsConnectionText" Text="Not tested" Foreground="{DynamicResource MutedBrush}" Margin="0,12,0,0"/>
                             </StackPanel>
                         </Border>
