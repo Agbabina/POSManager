@@ -27,7 +27,7 @@ public class ProductController(ProductService service) : ControllerBase
         return product is null ? NotFound() : Ok(product);
     }
 
-    [HttpGet("search")]
+    [HttpGet("quick-access")]\n    public async Task<IActionResult> GetQuickAccess()\n        => Ok(await service.GetQuickAccessAsync());\n\n    [HttpPatch("{id:int}/quick-access")]\n    public async Task<IActionResult> SetQuickAccess(int id, [FromQuery] bool enabled)\n    {\n        var result = await service.SetQuickAccessAsync(id, enabled);\n        return result ? NoContent() : NotFound();\n    }\n\n    [HttpGet("search")]
     public async Task<IActionResult> Search([FromQuery] string term)
         => Ok(await service.SearchByNameAsync(term));
 
