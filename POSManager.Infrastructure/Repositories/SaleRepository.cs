@@ -31,7 +31,19 @@ public class SaleRepository(AppDbContext context) : ISaleRepository
             item.UnitPrice = product.SellingPrice;
             item.UnitCost = product.PurchasePrice;
             item.LineTotal = decimal.Round(item.UnitPrice * item.Quantity, 2);
+
+            var previousQuantity = product.QuantityInStock;
             product.QuantityInStock -= item.Quantity;
+            context.StockMovements.Add(new StockMovement
+            {
+                ProductId = product.Id,
+                Type = POSManager.Core.Enums.StockMovementType.Sale,
+                QuantityChange = -item.Quantity,
+                PreviousQuantity = previousQuantity,
+                NewQuantity = product.QuantityInStock,
+                Note = $"Sale {sale.ReceiptNumber}",
+                CreatedAt = sale.SoldAt
+            });
         }
 
         sale.Subtotal = sale.Items.Sum(i => i.LineTotal);
