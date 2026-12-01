@@ -12,7 +12,19 @@ public sealed record SaleDto(int Id, string ReceiptNumber, DateTime SoldAt, deci
 public sealed record SaleItemDto(int ProductId, string ProductName, string? Barcode, int Quantity, decimal UnitPrice, decimal UnitCost, decimal LineTotal);
 public sealed record PaymentDto(int Method, decimal Amount, string? Reference, DateTime PaidAt);
 public sealed record AdjustStockDto(int Type, int Quantity, string? Note);
-public sealed record StockMovementDto(int Id, int ProductId, string ProductName, int Type, int QuantityChange, int PreviousQuantity, int NewQuantity, string? Note, DateTime CreatedAt);
+public sealed record StockMovementDto(int Id, int ProductId, string ProductName, int Type, int QuantityChange, int PreviousQuantity, int NewQuantity, string? Note, DateTime CreatedAt)
+{
+    public string TypeLabel => Type switch
+    {
+        1 => "Stock in",
+        2 => "Stock out",
+        3 => "Stock count",
+        4 => "Sale",
+        _ => "Other"
+    };
+
+    public string QuantityChangeLabel => QuantityChange > 0 ? $"+{QuantityChange}" : QuantityChange.ToString();
+}
 public sealed record LowStockDto(int ProductId, string ProductName, string? Barcode, int QuantityInStock, int Threshold);
 
 public sealed class CartLine
