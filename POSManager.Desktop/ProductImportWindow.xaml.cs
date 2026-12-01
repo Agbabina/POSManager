@@ -123,6 +123,25 @@ public partial class ProductImportWindow : Window
 
     private void LoadExample_Click(object sender, RoutedEventArgs e) => PosmEditor.Text = Example;
 
+
+    private async void RollbackBatch_Click(object sender, RoutedEventArgs e)
+    {
+        if (HistoryGrid.SelectedItem is not ImportBatchDto batch)
+        {
+            MessageBox.Show(this, "Select an import batch first.");
+            return;
+        }
+        if (MessageBox.Show(this, $"Deactivate the {batch.Created} products created by '{batch.FileName}'? Existing sales history will remain intact.",
+                "Rollback import", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        try
+        {
+            await _api.RollbackProductImportAsync(batch.BatchId);
+            StatusText.Text = $"Import batch {batch.BatchId} rolled back. Imported products were deactivated.";
+            await RefreshHistoryAsync();
+        }
+        catch (Exception ex) { StatusText.Text = "Rollback failed: " + ex.Message; }
+    }
+
     private async void RefreshHistory_Click(object sender, RoutedEventArgs e) => await RefreshHistoryAsync();
 
     private async Task RefreshHistoryAsync()
