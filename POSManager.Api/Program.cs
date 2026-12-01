@@ -1,6 +1,7 @@
 using POSManager.Infrastructure;
 using POSManager.Application.Services;
 using POSManager.Infrastructure.Persistence;
+using POSManager.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,6 +17,7 @@ builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<SaleService>();
 builder.Services.AddScoped<InventoryService>();
+builder.Services.AddSingleton<ProductImportService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
