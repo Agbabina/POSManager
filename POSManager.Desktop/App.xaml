@@ -13,7 +13,7 @@
         <SolidColorBrush x:Key="MutedBrush" Color="#738099"/>
         <SolidColorBrush x:Key="BorderBrush" Color="#E5EAF2"/>
         <SolidColorBrush x:Key="DangerBrush" Color="#DC2626"/>
-        <FontFamily x:Key="AppFontFamily">Segoe UI</FontFamily>
+        <FontFamily x:Key="AppFontFamily">Space Grotesk</FontFamily>
         <Style TargetType="Button">
             <Setter Property="MinHeight" Value="34"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
