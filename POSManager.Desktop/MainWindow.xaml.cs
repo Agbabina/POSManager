@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private bool _loadingTheme;
     private int? _editingProductId;
     private bool _editingQuickAccess;
+    private int? _selectedProductId;
     private static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "POSManager", "desktop-settings.json");
@@ -86,7 +87,9 @@ public partial class MainWindow : Window
                 await _api.CreateCategoryAsync(new CreateCategoryDto("General", "Default store category"));
                 _categories = await _api.GetCategoriesAsync();
             }
-            ProductsGrid.ItemsSource = _products.Where(p => p.IsActive).ToList();
+            var activeProducts = _products.Where(p => p.IsActive).ToList();
+            ProductsGrid.ItemsSource = activeProducts;
+            ProductsGrid.SelectedItem = activeProducts.FirstOrDefault(p => p.Id == _selectedProductId) ?? activeProducts.FirstOrDefault();
             ProductCategoryBox.ItemsSource = _categories;
             InventoryProductBox.ItemsSource = _products.Where(p => p.IsActive).ToList();
             ProductCategoryBox.SelectedValue = previousCategoryId.HasValue && _categories.Any(c => c.Id == previousCategoryId.Value)
@@ -94,6 +97,7 @@ public partial class MainWindow : Window
             InventoryProductBox.SelectedValue = previousInventoryProductId.HasValue && _products.Any(p => p.Id == previousInventoryProductId.Value && p.IsActive)
                 ? previousInventoryProductId.Value : _products.FirstOrDefault(p => p.IsActive)?.Id;
             BuildQuickAccess(await _api.GetQuickAccessAsync());
+            UpdateSelectedProductPanel();
             await RefreshInventoryAsync();
             await RefreshSalesAsync();
             SettingsConnectionText.Text = $"Connected to {_api.BaseUrl}";
@@ -157,6 +161,8 @@ public partial class MainWindow : Window
     private void QuickProduct_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: ProductDto product }) AddToCart(product);
+        BarcodeBox.Focus();
+        BarcodeBox.SelectAll();
     }
 
     private async void BarcodeBox_KeyDown(object sender, KeyEventArgs e)
@@ -192,10 +198,14 @@ public partial class MainWindow : Window
 
             if (product is null)
             {
+                ScannerStatusText.Text = "No product found · check barcode or register item";
                 MessageBox.Show("No active product matched that barcode, PLU or name.", "Product not found", MessageBoxButton.OK, MessageBoxImage.Information);
+                BarcodeBox.Focus();
+                BarcodeBox.SelectAll();
                 return;
             }
             AddToCart(product);
+            ScannerStatusText.Text = "Added " + product.Name + " · scan next item";
             BarcodeBox.Clear();
             BarcodeBox.Focus();
         }
