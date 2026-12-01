@@ -328,6 +328,7 @@
                                     <DataGridTextColumn Header="RECEIPT" Binding="{Binding ReceiptNumber}" Width="2*"/>
                                     <DataGridTextColumn Header="DATE" Binding="{Binding SoldAt, StringFormat={}{0:g}}" Width="1.4*"/>
                                     <DataGridTextColumn Header="ITEMS" Binding="{Binding Items.Count}" Width="70"/>
+                                    <DataGridTextColumn Header="DISCOUNT" Binding="{Binding DiscountAmount, StringFormat={}{0:N2}}" Width="1.1*"/>
                                     <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalAmount, StringFormat={}{0:N2}}" Width="1.2*"/>
                                     <DataGridTextColumn Header="PAID" Binding="{Binding AmountPaid, StringFormat={}{0:N2}}" Width="1.2*"/>
                                     <DataGridTextColumn Header="CHANGE" Binding="{Binding Change, StringFormat={}{0:N2}}" Width="1.2*"/>
