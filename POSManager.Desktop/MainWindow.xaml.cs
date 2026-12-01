@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<CartLine> _cart = [];
     private List<ProductDto> _products = [];
     private List<CategoryDto> _categories = [];
+    private List<SaleDto> _sales = [];
     private bool _loadingTheme;
     private int? _editingProductId;
     private bool _editingQuickAccess;
@@ -76,13 +77,22 @@ public partial class MainWindow : Window
                 return;
             }
 
+            var previousCategoryId = ProductCategoryBox.SelectedValue is int categoryId ? categoryId : (int?)null;
+            var previousInventoryProductId = InventoryProductBox.SelectedValue is int inventoryId ? inventoryId : (int?)null;
             _products = await _api.GetProductsAsync();
             _categories = await _api.GetCategoriesAsync();
+            if (_categories.Count == 0)
+            {
+                await _api.CreateCategoryAsync(new CreateCategoryDto("General", "Default store category"));
+                _categories = await _api.GetCategoriesAsync();
+            }
             ProductsGrid.ItemsSource = _products.Where(p => p.IsActive).ToList();
             ProductCategoryBox.ItemsSource = _categories;
             InventoryProductBox.ItemsSource = _products.Where(p => p.IsActive).ToList();
-            if (_categories.Count > 0) ProductCategoryBox.SelectedIndex = 0;
-            if (_products.Any(p => p.IsActive)) InventoryProductBox.SelectedIndex = 0;
+            ProductCategoryBox.SelectedValue = previousCategoryId.HasValue && _categories.Any(c => c.Id == previousCategoryId.Value)
+                ? previousCategoryId.Value : _categories.FirstOrDefault()?.Id;
+            InventoryProductBox.SelectedValue = previousInventoryProductId.HasValue && _products.Any(p => p.Id == previousInventoryProductId.Value && p.IsActive)
+                ? previousInventoryProductId.Value : _products.FirstOrDefault(p => p.IsActive)?.Id;
             BuildQuickAccess(await _api.GetQuickAccessAsync());
             await RefreshInventoryAsync();
             await RefreshSalesAsync();
@@ -323,7 +333,7 @@ public partial class MainWindow : Window
             if (_editingProductId.HasValue)
             {
                 await _api.UpdateProductAsync(_editingProductId.Value, new UpdateProductDto(
-                    name, barcode, plu, cost, price, stock, categoryId, _editingQuickAccess));
+                    name, barcode, plu, cost, price, stock, categoryId, ProductQuickAccessCheck.IsChecked == true));
             }
             else
             {
@@ -374,10 +384,11 @@ public partial class MainWindow : Window
         }
         try
         {
-            await _api.CreateCategoryAsync(new CreateCategoryDto(name, null));
+            var created = await _api.CreateCategoryAsync(new CreateCategoryDto(name, null));
             NewCategoryNameBox.Clear();
             await RefreshAllAsync();
-            MessageBox.Show("Category created.", "Categories updated", MessageBoxButton.OK, MessageBoxImage.Information);
+            ProductCategoryBox.SelectedValue = created.Id;
+            MessageBox.Show("Category created and selected for your product.", "Category created", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -439,12 +450,12 @@ public partial class MainWindow : Window
 
     private async Task RefreshSalesAsync()
     {
-        var sales = await _api.GetSalesAsync();
-        SalesGrid.ItemsSource = sales;
-        var revenue = sales.Sum(s => s.TotalAmount);
+        _sales = await _api.GetSalesAsync();
+        SalesGrid.ItemsSource = _sales;
+        var revenue = _sales.Sum(s => s.TotalAmount);
         SalesTotalText.Text = "₦" + revenue.ToString("N2");
-        SalesCountText.Text = sales.Count.ToString("N0");
-        SalesAverageText.Text = "₦" + (sales.Count == 0 ? 0 : revenue / sales.Count).ToString("N2");
+        SalesCountText.Text = _sales.Count.ToString("N0");
+        SalesAverageText.Text = "₦" + (_sales.Count == 0 ? 0 : revenue / _sales.Count).ToString("N2");
     }
     private async void RefreshInventory_Click(object sender, RoutedEventArgs e)
     {
