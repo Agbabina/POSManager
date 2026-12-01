@@ -422,7 +422,11 @@ public partial class MainWindow : Window
             MessageBox.Show("Enter a valid amount received.", "Payment required", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        var secondaryPaid = decimal.TryParse(SecondaryPaymentAmountBox.Text, out var parsedSecondary) ? parsedSecondary : 0m;
+        if (!decimal.TryParse(SecondaryPaymentAmountBox.Text, out var secondaryPaid) || secondaryPaid < 0)
+        {
+            MessageBox.Show("Enter a valid non-negative second payment amount.", "Invalid payment", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         if (paid + secondaryPaid < Total)
         {
             MessageBox.Show($"The payment is short by ₦{(Total - paid - secondaryPaid):N2}. Adjust the amount received or add a second payment.", "Insufficient payment", MessageBoxButton.OK, MessageBoxImage.Warning);
