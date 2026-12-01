@@ -94,7 +94,7 @@
                                             <Button Content="Manage tiles" HorizontalAlignment="Right" Padding="9,5" FontSize="10" Background="{DynamicResource AccentSoftBrush}" Foreground="{DynamicResource AccentBrush}" Click="ManageQuickAccess_Click"/>
                                         </Grid>
                                         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                                            <WrapPanel x:Name="QuickAccessPanel" Orientation="Horizontal"/>
+                                            <StackPanel x:Name="QuickAccessPanel" Orientation="Horizontal"/>
                                         </ScrollViewer>
                                     </DockPanel>
                                 </Border>
@@ -112,7 +112,8 @@
                                         <DataGridTextColumn Header="TOTAL (₦)" Binding="{Binding LineTotal, StringFormat={}{0:N2}}" Width="*" MinWidth="105" IsReadOnly="True"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
-                                <StackPanel Grid.Row="3" Margin="0,8,0,0">
+                                <ScrollViewer Grid.Row="3" MaxHeight="340" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                                    <StackPanel>
                                     <Grid Margin="0,0,0,6"><TextBlock Text="Subtotal" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="SubtotalText" Text="₦0.00" HorizontalAlignment="Right" FontWeight="SemiBold"/></Grid>
                                     <Grid Margin="0,0,0,7"><TextBlock Text="Discount (%)" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/><ComboBox x:Name="DiscountPercentBox" Width="100" Height="32" HorizontalAlignment="Right" SelectedIndex="0" SelectionChanged="DiscountPercentBox_SelectionChanged"><ComboBoxItem Content="0%"/><ComboBoxItem Content="10%"/><ComboBoxItem Content="20%"/><ComboBoxItem Content="30%"/><ComboBoxItem Content="40%"/><ComboBoxItem Content="50%"/></ComboBox></Grid>
                                     <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="10" Padding="10" Margin="0,0,0,8">
@@ -149,7 +150,8 @@
                                         <Grid><TextBlock Text="BALANCE / CHANGE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="PaymentBalanceText" Text="₦0.00" HorizontalAlignment="Right" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/></Grid>
                                     </Border>
                                     <Button Content="Complete sale  →" Height="44" MinHeight="44" FontSize="13" Click="Checkout_Click"/>
-                                </StackPanel>
+                                    </StackPanel>
+                                </ScrollViewer>
                             </Grid>
                         </Border>
                     </Grid>
