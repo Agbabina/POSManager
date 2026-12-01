@@ -25,7 +25,7 @@ public class SaleRepository(AppDbContext context) : ISaleRepository
                 throw new InvalidOperationException(
                     $"Insufficient stock for {product.Name}. Available: {product.QuantityInStock}.");
 
-            // Snapshot the latest product details inside the checkout transaction.
+            // Capture the current product details at the point of checkout.
             item.ProductName = product.Name;
             item.Barcode = product.Barcode;
             item.UnitPrice = product.SellingPrice;
@@ -35,8 +35,15 @@ public class SaleRepository(AppDbContext context) : ISaleRepository
         }
 
         sale.Subtotal = sale.Items.Sum(i => i.LineTotal);
+        if (sale.DiscountAmount > sale.Subtotal)
+            throw new InvalidOperationException("Discount cannot exceed the sale subtotal.");
+
         sale.TotalAmount = sale.Subtotal - sale.DiscountAmount;
         sale.AmountPaid = sale.Payments.Sum(p => p.Amount);
+        if (sale.AmountPaid < sale.TotalAmount)
+            throw new InvalidOperationException(
+                $"Insufficient payment. Amount due: {sale.TotalAmount - sale.AmountPaid:0.00}.");
+
         sale.Change = sale.AmountPaid - sale.TotalAmount;
 
         context.Sales.Add(sale);
