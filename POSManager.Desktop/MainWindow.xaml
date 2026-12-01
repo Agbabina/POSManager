@@ -99,29 +99,18 @@
                                         <Button Content="Clear sale" Background="#FEE2E2" Foreground="#B91C1C" Padding="9,6" Click="ClearCart_Click" ToolTip="Clear the current sale"/>
                                     </StackPanel>
                                 </Grid>
-                                <DataGrid x:Name="CartGrid" Grid.Row="1" MinHeight="150" IsReadOnly="False" CanUserAddRows="False" SelectionMode="Single" SelectionUnit="FullRow" MinColumnWidth="55" ScrollViewer.HorizontalScrollBarVisibility="Disabled" CellEditEnding="CartGrid_CellEditEnding">
+                                <DataGrid x:Name="CartGrid" Grid.Row="1" MinHeight="190" HeadersVisibility="Column" ColumnHeaderHeight="36" RowHeight="42" IsReadOnly="False" CanUserAddRows="False" CanUserResizeColumns="True" SelectionMode="Single" SelectionUnit="FullRow" MinColumnWidth="65" ScrollViewer.HorizontalScrollBarVisibility="Auto">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="ITEM" Binding="{Binding Name}" Width="2*" MinWidth="100"/>
-                                        <DataGridTextColumn Header="QTY (DOUBLE-CLICK TO EDIT)" Binding="{Binding Quantity, UpdateSourceTrigger=LostFocus}" Width="155" MinWidth="145">
-                                            <DataGridTextColumn.ElementStyle>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="HorizontalAlignment" Value="Center"/>
-                                                    <Setter Property="VerticalAlignment" Value="Center"/>
-                                                    <Setter Property="TextAlignment" Value="Center"/>
-                                                    <Setter Property="FontWeight" Value="SemiBold"/>
-                                                    <Setter Property="FontSize" Value="13"/>
-                                                </Style>
-                                            </DataGridTextColumn.ElementStyle>
-                                            <DataGridTextColumn.EditingElementStyle>
-                                                <Style TargetType="TextBox">
-                                                    <Setter Property="HorizontalContentAlignment" Value="Center"/>
-                                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
-                                                    <Setter Property="MaxLength" Value="8"/>
-                                                    <Setter Property="ToolTip" Value="Enter the quantity, then press Enter or click away."/>
-                                                </Style>
-                                            </DataGridTextColumn.EditingElementStyle>
-                                        </DataGridTextColumn>
-                                        <DataGridTextColumn Header="PRICE (₦)" Binding="{Binding LineTotal, StringFormat={}{0:N2}}" Width="*" MinWidth="95"/>
+                                        <DataGridTextColumn Header="ITEM" Binding="{Binding Name}" Width="2*" MinWidth="105" IsReadOnly="True"/>
+                                        <DataGridTemplateColumn Header="QUANTITY" Width="100" MinWidth="90">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBox Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" Width="68" Height="32" MinHeight="32" Padding="3" FontSize="14" FontWeight="Bold" TextAlignment="Center" VerticalContentAlignment="Center" HorizontalAlignment="Center" Background="#EFF6FF" BorderBrush="#93C5FD" BorderThickness="1" ToolTip="Click here and type the quantity" LostFocus="CartQuantity_LostFocus" GotKeyboardFocus="CartQuantity_GotKeyboardFocus" PreviewTextInput="CartQuantity_PreviewTextInput"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="UNIT PRICE (₦)" Binding="{Binding UnitPrice, StringFormat={}{0:N2}}" Width="*" MinWidth="105" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="TOTAL (₦)" Binding="{Binding LineTotal, StringFormat={}{0:N2}}" Width="*" MinWidth="105" IsReadOnly="True"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                                 <StackPanel Grid.Row="2" Margin="0,8,0,0">
