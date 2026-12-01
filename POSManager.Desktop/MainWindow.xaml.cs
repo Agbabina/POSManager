@@ -332,8 +332,10 @@ public partial class MainWindow : Window
             var categoryId = Convert.ToInt32(ProductCategoryBox.SelectedValue);
             if (_editingProductId.HasValue)
             {
+                var existingProduct = _products.First(p => p.Id == _editingProductId.Value);
                 await _api.UpdateProductAsync(_editingProductId.Value, new UpdateProductDto(
-                    name, barcode, plu, cost, price, stock, categoryId, ProductQuickAccessCheck.IsChecked == true));
+                    name, barcode, plu, cost, price, existingProduct.QuantityInStock, categoryId,
+                    ProductQuickAccessCheck.IsChecked == true));
             }
             else
             {
@@ -344,6 +346,7 @@ public partial class MainWindow : Window
             _editingProductId = null;
             _editingQuickAccess = false;
             SaveProductButton.Content = "Save product";
+            OpeningStockBox.IsEnabled = true;
             ProductQuickAccessCheck.IsChecked = false;
             ProductNameBox.Clear(); ProductBarcodeBox.Clear(); ProductPluBox.Clear();
             PurchasePriceBox.Text = "0"; SellingPriceBox.Text = "0"; OpeningStockBox.Text = "0";
@@ -369,6 +372,8 @@ public partial class MainWindow : Window
         PurchasePriceBox.Text = product.PurchasePrice.ToString("0.00");
         SellingPriceBox.Text = product.SellingPrice.ToString("0.00");
         OpeningStockBox.Text = product.QuantityInStock.ToString();
+        OpeningStockBox.IsEnabled = false;
+        OpeningStockBox.ToolTip = "Use Inventory > Stock count to change stock and preserve movement history.";
         ProductCategoryBox.SelectedValue = product.CategoryId;
         SaveProductButton.Content = "Update product";
         ProductNameBox.Focus();
@@ -489,6 +494,8 @@ public partial class MainWindow : Window
         _editingProductId = null;
         _editingQuickAccess = false;
         SaveProductButton.Content = "Save product";
+        OpeningStockBox.IsEnabled = true;
+        OpeningStockBox.ToolTip = "Opening quantity for a new product";
         ProductQuickAccessCheck.IsChecked = false;
         ProductNameBox.Clear();
         ProductBarcodeBox.Clear();
