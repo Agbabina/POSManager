@@ -328,12 +328,13 @@ public partial class MainWindow : Window
             else
             {
                 await _api.CreateProductAsync(new CreateProductDto(
-                    name, barcode, plu, cost, price, stock, categoryId, false));
+                    name, barcode, plu, cost, price, stock, categoryId, ProductQuickAccessCheck.IsChecked == true));
             }
             var wasEditing = _editingProductId.HasValue;
             _editingProductId = null;
             _editingQuickAccess = false;
             SaveProductButton.Content = "Save product";
+            ProductQuickAccessCheck.IsChecked = false;
             ProductNameBox.Clear(); ProductBarcodeBox.Clear(); ProductPluBox.Clear();
             PurchasePriceBox.Text = "0"; SellingPriceBox.Text = "0"; OpeningStockBox.Text = "0";
             await RefreshAllAsync();
@@ -351,6 +352,7 @@ public partial class MainWindow : Window
         }
         _editingProductId = product.Id;
         _editingQuickAccess = product.IsQuickAccess;
+        ProductQuickAccessCheck.IsChecked = product.IsQuickAccess;
         ProductNameBox.Text = product.Name;
         ProductBarcodeBox.Text = product.Barcode ?? "";
         ProductPluBox.Text = product.PLU ?? "";
@@ -435,7 +437,15 @@ public partial class MainWindow : Window
         MovementsGrid.ItemsSource = await _api.GetMovementsAsync();
     }
 
-    private async Task RefreshSalesAsync() => SalesGrid.ItemsSource = await _api.GetSalesAsync();
+    private async Task RefreshSalesAsync()
+    {
+        var sales = await _api.GetSalesAsync();
+        SalesGrid.ItemsSource = sales;
+        var revenue = sales.Sum(s => s.TotalAmount);
+        SalesTotalText.Text = "₦" + revenue.ToString("N2");
+        SalesCountText.Text = sales.Count.ToString("N0");
+        SalesAverageText.Text = "₦" + (sales.Count == 0 ? 0 : revenue / sales.Count).ToString("N2");
+    }
     private async void RefreshInventory_Click(object sender, RoutedEventArgs e)
     {
         try { await RefreshInventoryAsync(); }
