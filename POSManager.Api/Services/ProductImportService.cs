@@ -20,7 +20,16 @@ public sealed record ImportBatchResult(string BatchId, string FileName, DateTime
 public sealed class ProductImportService
 {
     private static readonly ConcurrentDictionary<string, List<ImportRowResult>> Previews = new();
-    private static readonly ConcurrentDictionary<string, ImportBatchResult> History = new();
+    private static readonly ConcurrentDictionary<string, string> PreviewFiles = new();
+    private readonly string _historyPath;
+    private readonly object _historyLock = new();
+
+    public ProductImportService(IWebHostEnvironment environment)
+    {
+        var dataDirectory = Path.Combine(environment.ContentRootPath, "ImportData");
+        Directory.CreateDirectory(dataDirectory);
+        _historyPath = Path.Combine(dataDirectory, "import-history.json");
+    }
 
     public async Task<ImportPreview> PreviewAsync(Stream stream, string fileName, string? text = null)
     {
@@ -49,16 +58,49 @@ public sealed class ProductImportService
         if (rows.Count == 0) throw new InvalidDataException("No product rows were found in this file.");
         var token = Guid.NewGuid().ToString("N");
         Previews[token] = rows;
+        PreviewFiles[token] = Path.GetFileName(fileName);
         return new ImportPreview(token, Path.GetFileName(fileName), rows.Count,
             rows.Count(x => x.Status == "Valid"), rows.Count(x => x.Status == "Invalid"),
             rows.Count(x => x.Status == "Duplicate"), rows);
     }
 
     public bool TryGetPreview(string token, out List<ImportRowResult> rows) => Previews.TryGetValue(token, out rows!);
-    public void CompletePreview(string token) => Previews.TryRemove(token, out _);
-    public void AddHistory(ImportBatchResult batch) => History[batch.BatchId] = batch;
-    public IReadOnlyList<ImportBatchResult> GetHistory() => History.Values.OrderByDescending(x => x.ImportedAt).ToArray();
-    public bool TryGetBatch(string id, out ImportBatchResult batch) => History.TryGetValue(id, out batch!);
+    public string GetPreviewFileName(string token) => PreviewFiles.TryGetValue(token, out var name) ? name : "Product import";
+    public void CompletePreview(string token)
+    {
+        Previews.TryRemove(token, out _);
+        PreviewFiles.TryRemove(token, out _);
+    }
+
+    public void AddHistory(ImportBatchResult batch)
+    {
+        lock (_historyLock)
+        {
+            var history = ReadHistory().Where(x => x.BatchId != batch.BatchId).Append(batch).ToList();
+            File.WriteAllText(_historyPath, JsonSerializer.Serialize(history, new JsonSerializerOptions { WriteIndented = true }));
+        }
+    }
+
+    public IReadOnlyList<ImportBatchResult> GetHistory()
+    {
+        lock (_historyLock) return ReadHistory().OrderByDescending(x => x.ImportedAt).ToArray();
+    }
+
+    public bool TryGetBatch(string id, out ImportBatchResult batch)
+    {
+        lock (_historyLock)
+        {
+            batch = ReadHistory().FirstOrDefault(x => x.BatchId == id)!;
+            return batch is not null;
+        }
+    }
+
+    private List<ImportBatchResult> ReadHistory()
+    {
+        if (!File.Exists(_historyPath)) return [];
+        try { return JsonSerializer.Deserialize<List<ImportBatchResult>>(File.ReadAllText(_historyPath)) ?? []; }
+        catch (JsonException) { return []; }
+    }
 
     private static async Task<List<Dictionary<string, string>>> ParseFileAsync(Stream stream, string ext)
     {
