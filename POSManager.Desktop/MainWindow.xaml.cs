@@ -693,6 +693,55 @@ public partial class MainWindow : Window
         UpdateCartSummary();
     }
 
+    // Supports the separate selected-line quantity editor in the cashier view.
+    private void SelectedLineQuantityBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (sender is not TextBox box || !int.TryParse(box.Text, out var quantity)) return;
+        if (CartGrid?.SelectedItem is not CartLine line) return;
+
+        var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
+        if (quantity < 1) return;
+        if (product is not null && quantity > product.QuantityInStock) return;
+
+        line.Quantity = quantity;
+        CartGrid.Items.Refresh();
+        UpdateCartSummary();
+    }
+
+    private void SelectedLineQuantityBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        if (sender is TextBox box)
+        {
+            if (int.TryParse(box.Text, out var quantity) &&
+                CartGrid?.SelectedItem is CartLine line)
+            {
+                var product = _products.FirstOrDefault(p => p.Id == line.ProductId);
+                if (quantity >= 1 && (product is null || quantity <= product.QuantityInStock))
+                {
+                    line.Quantity = quantity;
+                    CartGrid.Items.Refresh();
+                    UpdateCartSummary();
+                }
+                else if (product is not null && quantity > product.QuantityInStock)
+                {
+                    box.Text = line.Quantity.ToString();
+                    MessageBox.Show($"Only {product.QuantityInStock} unit(s) of {product.Name} are available.", "Stock limit", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+            Keyboard.ClearFocus();
+        }
+        e.Handled = true;
+    }
+
+    private void CartGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (FindName("SelectedLineQuantityBox") is TextBox quantityBox)
+            quantityBox.Text = CartGrid.SelectedItem is CartLine line
+                ? line.Quantity.ToString()
+                : string.Empty;
+    }
+
     private void CancelProductEdit_Click(object sender, RoutedEventArgs e)
     {
         _editingProductId = null;
