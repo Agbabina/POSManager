@@ -1,0 +1,67 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using POSManager.Desktop.Models;
+
+namespace POSManager.Desktop.Services;
+
+public sealed class PosApiClient
+{
+    private readonly HttpClient _http = new();
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    public string BaseUrl { get; private set; } = "http://127.0.0.1:5080/";
+
+    public PosApiClient() => SetBaseUrl(BaseUrl);
+
+    public void SetBaseUrl(string value)
+    {
+        var candidate = value.Trim().TrimEnd('/') + "/";
+        if (!Uri.TryCreate(candidate, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            throw new ArgumentException("Enter a valid HTTP or HTTPS API address.");
+        BaseUrl = uri.ToString();
+        _http.BaseAddress = uri;
+    }
+
+    private async Task<T> Read<T>(HttpResponseMessage response)
+    {
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            var message = body;
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+                if (doc.RootElement.TryGetProperty("message", out var m)) message = m.GetString() ?? body;
+                else if (doc.RootElement.TryGetProperty("title", out var t)) message = t.GetString() ?? body;
+            }
+            catch { }
+            throw new InvalidOperationException(string.IsNullOrWhiteSpace(message) ? $"API request failed ({(int)response.StatusCode})." : message);
+        }
+        var result = await response.Content.ReadFromJsonAsync<T>(JsonOptions);
+        return result ?? throw new InvalidOperationException("The API returned an empty response.");
+    }
+
+    private async Task<List<T>> GetList<T>(string path) => await Read<List<T>>(await _http.GetAsync(path));
+    public async Task<bool> CheckHealthAsync() { try { return (await _http.GetAsync("health")).IsSuccessStatusCode; } catch { return false; } }
+    public Task<List<ProductDto>> GetProductsAsync() => GetList<ProductDto>("api/Product");
+    public Task<List<ProductDto>> GetQuickAccessAsync() => GetList<ProductDto>("api/Product/quick-access");
+    public Task<List<CategoryDto>> GetCategoriesAsync() => GetList<CategoryDto>("api/Category");
+    public Task<List<SaleDto>> GetSalesAsync() => GetList<SaleDto>("api/Sale");
+    public Task<List<LowStockDto>> GetLowStockAsync(int threshold = 5) => GetList<LowStockDto>($"api/Inventory/low-stock?threshold={threshold}");
+    public Task<List<StockMovementDto>> GetMovementsAsync() => GetList<StockMovementDto>("api/Inventory/movements");
+    public async Task<ProductDto> FindBarcodeAsync(string barcode) => await Read<ProductDto>(await _http.GetAsync($"api/Product/barcode/{Uri.EscapeDataString(barcode)}"));
+    public async Task<ProductDto> CreateProductAsync(CreateProductDto request) => await Read<ProductDto>(await _http.PostAsJsonAsync("api/Product", request, JsonOptions));
+    public async Task<CategoryDto> CreateCategoryAsync(CreateCategoryDto request) => await Read<CategoryDto>(await _http.PostAsJsonAsync("api/Category", request, JsonOptions));
+    public async Task<SaleDto> CheckoutAsync(CreateSaleDto request) => await Read<SaleDto>(await _http.PostAsJsonAsync("api/Sale/checkout", request, JsonOptions));
+    public async Task<StockMovementDto> AdjustStockAsync(int productId, AdjustStockDto request) => await Read<StockMovementDto>(await _http.PostAsJsonAsync($"api/Inventory/products/{productId}/adjust", request, JsonOptions));
+    public async Task SetQuickAccessAsync(int id, bool enabled)
+    {
+        var response = await _http.PatchAsync($"api/Product/{id}/quick-access?enabled={enabled.ToString().ToLowerInvariant()}", null);
+        if (!response.IsSuccessStatusCode) await Read<object>(response);
+    }
+    public async Task DeactivateProductAsync(int id)
+    {
+        var response = await _http.PatchAsync($"api/Product/{id}/deactivate", null);
+        if (!response.IsSuccessStatusCode) await Read<object>(response);
+    }
+}
