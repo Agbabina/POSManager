@@ -1,4 +1,3 @@
-﻿
 using Microsoft.EntityFrameworkCore;
 using POSManager.Core.Entities;
 using POSManager.Core.Interfaces;
@@ -8,45 +7,29 @@ namespace POSManager.Infrastructure.Repositories;
 
 public class CategoryRepository(AppDbContext context) : ICategoryRepository
 {
-    public async Task<List<Category>> GetAllAsync()
-    {
-        return await context.Categories
-            .AsNoTracking()
-            .ToListAsync();
-    }
-    public async Task<bool> NameExistsAsync(
-    string name,
-    int? excludeCategoryId = null)
-    {
-        return await context.Categories.AnyAsync(c =>
+    public Task<List<Category>> GetAllAsync() =>
+        context.Categories.AsNoTracking().ToListAsync();
+
+    public Task<bool> NameExistsAsync(string name, int? excludeCategoryId = null) =>
+        context.Categories.AnyAsync(c =>
             c.Name.ToLower() == name.ToLower() &&
             (excludeCategoryId == null || c.Id != excludeCategoryId));
-    }
 
-    public async Task<Category?> GetByIdAsync(int id)
-    {
-        return await context.Categories
-            .FirstOrDefaultAsync(c => c.Id == id);
-    }
+    public Task<Category?> GetByIdAsync(int id) =>
+        context.Categories.FirstOrDefaultAsync(c => c.Id == id);
 
-    public async Task<bool> ExistsAsync(int id)
-    {
-        return await context.Categories
-            .AnyAsync(c => c.Id == id);
-    }
+    public Task<bool> ExistsAsync(int id) =>
+        context.Categories.AnyAsync(c => c.Id == id);
 
-    public async Task AddAsync(Category category)
-    {
-        await context.Categories.AddAsync(category);
-    }
+    public Task<bool> HasProductsAsync(int id) =>
+        context.Products.AnyAsync(p => p.CategoryId == id);
 
-    public void Update(Category category)
-    {
-        context.Categories.Update(category);
-    }
+    public Task AddAsync(Category category) =>
+        context.Categories.AddAsync(category).AsTask();
 
-    public async Task SaveChangesAsync()
-    {
-        await context.SaveChangesAsync();
-    }
+    public void Update(Category category) => context.Categories.Update(category);
+
+    public void Delete(Category category) => context.Categories.Remove(category);
+
+    public Task SaveChangesAsync() => context.SaveChangesAsync();
 }
