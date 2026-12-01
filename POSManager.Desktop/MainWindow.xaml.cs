@@ -1052,6 +1052,21 @@ public partial class MainWindow : Window
         MainTabs.SelectedIndex = index;
         PageTitle.Text = title;
         PageSubtitle.Text = subtitle;
+        UpdateNavigationState(index);
+    }
+
+    private void UpdateNavigationState(int selectedIndex)
+    {
+        var navigation = new[] { NavCashier, NavProducts, NavInventory, NavSales, NavSettings };
+        for (var index = 0; index < navigation.Length; index++)
+        {
+            var selected = index == selectedIndex;
+            navigation[index].Background = new SolidColorBrush(
+                (Color)ColorConverter.ConvertFromString(selected ? "#263A5E" : "#101C35"));
+            navigation[index].Foreground = new SolidColorBrush(
+                (Color)ColorConverter.ConvertFromString(selected ? "#FFFFFF" : "#D5DDF0"));
+            navigation[index].FontWeight = selected ? FontWeights.Bold : FontWeights.SemiBold;
+        }
     }
 
     private void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1070,6 +1085,7 @@ public partial class MainWindow : Window
             MainTabs.BeginAnimation(OpacityProperty, new DoubleAnimation(0.78, 1.0, TimeSpan.FromMilliseconds(180)));
             PageTitle.Text = titles[MainTabs.SelectedIndex].Item1;
             PageSubtitle.Text = titles[MainTabs.SelectedIndex].Item2;
+            UpdateNavigationState(MainTabs.SelectedIndex);
             if (MainTabs.SelectedIndex == 0)
                 Dispatcher.BeginInvoke(new Action(() => BarcodeBox.Focus()), System.Windows.Threading.DispatcherPriority.Input);
             if (MainTabs.SelectedIndex == 1)
