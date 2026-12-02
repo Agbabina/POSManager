@@ -1010,6 +1010,80 @@ public partial class MainWindow : Window
     {
         LowStockGrid.ItemsSource = await _api.GetLowStockAsync();
         MovementsGrid.ItemsSource = await _api.GetMovementsAsync();
+        BuildInventoryStockChart();
+    }
+
+    private void InventoryStockChart_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (InventoryStockChart is not null) BuildInventoryStockChart();
+    }
+
+    private void BuildInventoryStockChart()
+    {
+        if (InventoryStockChart is null) return;
+        InventoryStockChart.Children.Clear();
+
+        var items = _products.Where(p => p.IsActive)
+            .OrderBy(p => p.QuantityInStock)
+            .ThenBy(p => p.Name)
+            .Take(6)
+            .ToList();
+        if (items.Count == 0) return;
+
+        var width = Math.Max(260, InventoryStockChart.ActualWidth);
+        var height = Math.Max(90, InventoryStockChart.ActualHeight);
+        const double left = 8, right = 8, top = 8, bottom = 25;
+        var plotHeight = height - top - bottom;
+        var slot = (width - left - right) / items.Count;
+        var max = Math.Max(1, items.Max(p => p.QuantityInStock));
+        var barWidth = Math.Min(34, slot * 0.48);
+
+        for (var i = 0; i < items.Count; i++)
+        {
+            var product = items[i];
+            var barHeight = Math.Max(3, plotHeight * product.QuantityInStock / max);
+            var x = left + slot * i + (slot - barWidth) / 2;
+            var y = top + plotHeight - barHeight;
+            var bar = new System.Windows.Shapes.Border
+            {
+                Width = barWidth,
+                Height = barHeight,
+                CornerRadius = new CornerRadius(5, 5, 2, 2),
+                Background = product.QuantityInStock <= 5
+                    ? new SolidColorBrush(Color.FromRgb(245, 158, 11))
+                    : new SolidColorBrush(Color.FromRgb(45, 177, 151)),
+                ToolTip = $"{product.Name}: {product.QuantityInStock} units"
+            };
+            Canvas.SetLeft(bar, x);
+            Canvas.SetTop(bar, y);
+            InventoryStockChart.Children.Add(bar);
+
+            var quantity = new TextBlock
+            {
+                Text = product.QuantityInStock.ToString("N0"),
+                Width = slot,
+                FontSize = 9,
+                FontWeight = FontWeights.Bold,
+                Foreground = (Brush)FindResource("TextBrush"),
+                TextAlignment = TextAlignment.Center
+            };
+            Canvas.SetLeft(quantity, left + slot * i);
+            Canvas.SetTop(quantity, Math.Max(0, y - 15));
+            InventoryStockChart.Children.Add(quantity);
+
+            var label = new TextBlock
+            {
+                Text = product.Name.Length > 11 ? product.Name[..10] + "…" : product.Name,
+                Width = slot,
+                FontSize = 8,
+                Foreground = (Brush)FindResource("MutedBrush"),
+                TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            Canvas.SetLeft(label, left + slot * i);
+            Canvas.SetTop(label, height - bottom + 5);
+            InventoryStockChart.Children.Add(label);
+        }
     }
 
     // ---------------------------------------------------------------------
