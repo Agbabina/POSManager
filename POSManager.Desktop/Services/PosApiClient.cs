@@ -1,4 +1,5 @@
 using System.Net.Http;
+using System.IO;
 using System.Net.Http.Json;
 using System.Text.Json;
 using POSManager.Desktop.Models;
@@ -122,7 +123,7 @@ public sealed class PosApiClient
     }
     public async Task<ImportConfirmResultDto> ConfirmProductImportAsync(string token) =>
         await Read<ImportConfirmResultDto>(await _importHttp.PostAsJsonAsync("api/products/import/confirm", new { token }, JsonOptions));
-    public Task<List<ImportBatchDto>> GetProductImportHistoryAsync() => Read<List<ImportBatchDto>>(await _importHttp.GetAsync("api/products/import/history"));
+    public async Task<List<ImportBatchDto>> GetProductImportHistoryAsync() => await Read<List<ImportBatchDto>>(await _importHttp.GetAsync("api/products/import/history"));
     public async Task RollbackProductImportAsync(string batchId)
     {
         var response = await _importHttp.PostAsync($"api/products/import/{Uri.EscapeDataString(batchId)}/rollback", null);
