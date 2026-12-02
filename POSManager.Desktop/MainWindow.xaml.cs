@@ -1044,7 +1044,7 @@ public partial class MainWindow : Window
             var barHeight = Math.Max(3, plotHeight * product.QuantityInStock / max);
             var x = left + slot * i + (slot - barWidth) / 2;
             var y = top + plotHeight - barHeight;
-            var bar = new System.Windows.Shapes.Border
+            var bar = new Border
             {
                 Width = barWidth,
                 Height = barHeight,
