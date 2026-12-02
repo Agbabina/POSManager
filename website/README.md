@@ -11,6 +11,6 @@ React + TypeScript + Vite product and download website for the Windows POSManage
 - npm run preview
 
 ## Deployment
-Configure the hosting project with website as its root directory, npm run build as its build command, and dist as its output directory.
+Configure the Vercel project with the repository root as its root directory. The root vercel.json runs the website build from website/ and publishes website/dist.
 
 Download links point to GitHub Releases. Publish a tagged Windows release and attach the installer/portable ZIP before announcing downloads. The interactive preview uses sample data only; it does not connect to a real store or process payments.
