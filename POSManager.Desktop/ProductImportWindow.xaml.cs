@@ -21,29 +21,11 @@ public partial class ProductImportWindow : Window
     }
 
     private const string Example = """
-{
-  "products": [
-    {
-      "name": "Coca-Cola 50cl",
-      "barcode": "1234567890123",
-      "plu": "DRK-001",
-      "purchasePrice": 600,
-      "sellingPrice": 800,
-      "quantityInStock": 50,
-      "category": "Drinks",
-      "isQuickAccess": true
-    },
-    {
-      "name": "Chocolate Biscuit",
-      "barcode": "1234567890456",
-      "purchasePrice": 300,
-      "sellingPrice": 500,
-      "quantityInStock": 30,
-      "category": "Snacks"
-    }
-  ]
-}
-""";
+# One product per line: name | barcode=... | cost=... | price=... | stock=... | category=...
+Coca-Cola 50cl | barcode=1234567890123 | plu=DRK-001 | cost=600 | price=800 | stock=50 | category=Drinks | quick=true
+Chocolate Biscuit | barcode=1234567890456 | cost=300 | price=500 | stock=30 | category=Snacks
+Bottled Water 75cl | cost=180 | price=300 | stock=48 | category=Drinks
+"""
 
     private void ChooseFile_Click(object sender, RoutedEventArgs e)
     {
