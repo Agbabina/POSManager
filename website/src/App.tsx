@@ -1,0 +1,41 @@
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { ArrowRight, BarChart3, Barcode, Boxes, Check, ChevronDown, Download, FileSpreadsheet, Menu, Package, ShieldCheck, Store, Truck, X, Zap } from "lucide-react";
+
+const releases = "https://github.com/Agbabina/POSManager/releases/latest";
+const features = [
+  [Barcode, "Fast product lookup", "Find items by barcode, PLU or product name. Keep bestsellers one click away."],
+  [Boxes, "Inventory that stays in sync", "Record stock movements, follow low-stock items and keep quantities current."],
+  [BarChart3, "Sales at a glance", "Review sales history and understand how your store is performing."],
+  [FileSpreadsheet, "Import your product list", "Bring in CSV, Excel, Word, PDF, TXT and custom POSM files with a review step."],
+  [Truck, "One store, multiple terminals", "Connect cashier computers to one central API and shared store database."],
+  [ShieldCheck, "A clear checkout flow", "Handle cash, transfer and card payments with discounts and receipt printing."]
+] as const;
+
+function Demo() {
+  const [tab, setTab] = useState("Overview");
+  const [done, setDone] = useState(false);
+  return <div className="demo">
+    <div className="demo-top"><span>● &nbsp;● &nbsp;●</span><b>POSMANAGER WORKSPACE</b><small>● Store connected</small></div>
+    <div className="demo-grid"><aside><strong><Store size={15}/> POSManager</strong>{["Overview","Products","Inventory"].map(x=><button className={tab===x?"active":""} onClick={()=>setTab(x)} key={x}>{x}</button>)}<small className="sample">SAMPLE STORE DATA</small></aside>
+      <section><small className="kicker">STORE OVERVIEW</small><h3>{tab==="Overview"?"Good afternoon 👋":tab==="Products"?"Product catalogue":"Inventory control"}</h3><p>Explore a sample of the POSManager workspace.</p>
+      {tab==="Overview"? <><div className="stats"><div><small>Today's sales</small><b>₦248,500</b><em>Sample figure</em></div><div><small>Products</small><b>1,284</b><em>In catalogue</em></div><div><small>Low stock</small><b>08</b><em>Needs attention</em></div></div><div className="panel"><b>Sales activity</b><svg viewBox="0 0 500 125" preserveAspectRatio="none"><path d="M0 100 C50 92 55 54 100 68 S155 95 200 56 S255 75 300 42 S355 61 400 25 S455 42 500 8" fill="none" stroke="#80aff8" strokeWidth="3"/><path d="M0 100 C50 92 55 54 100 68 S155 95 200 56 S255 75 300 42 S355 61 400 25 S455 42 500 8 L500 125 L0 125Z" fill="#80aff8" opacity=".08"/></svg></div></>:
+      <div className="panel rows">{(tab==="Products"?[["Coca-Cola 50cl","₦800","48 in stock"],["Chocolate Biscuit","₦500","32 in stock"],["Bottled Water","₦400","76 in stock"]]:[["Malt drink","3 left","Low stock"],["Milk powder","4 left","Low stock"],["Cooking oil","2 left","Low stock"]]).map(p=><div key={p[0]}><Package size={15}/><b>{p[0]}</b><strong>{p[1]}</strong><small>{p[2]}</small></div>)}</div>}
+      <p className="notice"><Zap size={13}/> Interactive sample only — no live store or payments.</p><button className="try" onClick={()=>setDone(!done)}>{done?<><Check size={14}/> Sample action completed</>:"Try a sample action"}</button>
+      </section></div></div>;
+}
+
+export default function App() {
+  const [open,setOpen] = useState(false);
+  return <main>
+    <nav className="nav wrap"><a className="brand" href="#"><i><Store size={19}/></i>POS<span>Manager</span></a><button className="menu" onClick={()=>setOpen(!open)} aria-label="Toggle menu">{open?<X/>:<Menu/>}</button><div className={open?"links show":"links"}><a href="#features">Features</a><a href="#preview">Preview</a><a href="#setup">Getting started</a><a href="#faq">FAQ</a><a className="nav-cta" href={releases}>Get POSManager <ArrowRight size={15}/></a></div></nav>
+    <section className="hero wrap"><div><div className="eyebrow"><i/> BUILT FOR EVERYDAY RETAIL</div><h1>Run your store.<br/><span>Know your numbers.</span></h1><p className="lead">A practical point-of-sale workspace for managing products, inventory and sales — built for Windows and designed for the rhythm of a real store.</p><div className="actions"><a className="btn primary" href={releases}><Download size={17}/> Download for Windows <ArrowRight size={15}/></a><a className="btn secondary" href="#preview">Explore the preview</a></div><div className="proof"><span><Check/> Product & stock management</span><span><Check/> Shared store database</span></div></div><motion.div initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{duration:.6}}><Demo/></motion.div></section>
+    <div className="strip"><div className="wrap"><small>ONE CONNECTED STORE</small><b>PRODUCTS</b><b>INVENTORY</b><b>SALES</b><b>REPORTING</b></div></div>
+    <section className="section wrap" id="features"><div className="heading"><small>THE EVERYDAY ESSENTIALS</small><h2>Less juggling.<br/><span>More control.</span></h2><p>Keep the important parts of running your store together in one desktop application.</p></div><div className="features">{features.map(([Icon,title,desc],i)=><motion.article key={title} initial={{opacity:0,y:14}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{delay:i*.05}}><i><Icon size={20}/></i><h3>{title}</h3><p>{desc}</p></motion.article>)}</div></section>
+    <section className="preview" id="preview"><div className="wrap preview-inner"><div><small>TAKE A LOOK AROUND</small><h2>A clearer view<br/>of your store.</h2><p>Explore an interactive sample of the POSManager workspace. The real Windows app connects to your store's API and database.</p><a href={releases}>Get the Windows app <ArrowRight size={15}/></a></div><Demo/></div></section>
+    <section className="section wrap" id="setup"><div className="heading center"><small>GETTING STARTED</small><h2>Up and running<br/><span>in a few steps.</span></h2></div><div className="steps"><article><b>01</b><h3>Download</h3><p>Get the latest POSManager Windows release from GitHub.</p></article><article><b>02</b><h3>Set up your store</h3><p>Run the API on your main computer and let it create the local store database.</p></article><article><b>03</b><h3>Connect cashiers</h3><p>Connect other terminals over your store's private network.</p></article></div></section>
+    <section className="download"><div className="wrap download-inner"><div><small>READY WHEN YOU ARE</small><h2>Make your next sale<br/>a little simpler.</h2><p>Download the latest build and follow the setup instructions.</p></div><a className="btn light" href={releases}><Download size={17}/> View Windows downloads <ArrowRight size={15}/></a></div></section>
+    <section className="section wrap faq" id="faq"><div className="heading"><small>GOOD TO KNOW</small><h2>Frequently asked<br/><span>questions.</span></h2></div><div className="questions"><details><summary>Is POSManager a web app? <ChevronDown/></summary><p>POSManager is a Windows desktop application backed by an ASP.NET Core API. This website introduces the product and links to its downloads.</p></details><details><summary>Can multiple cashier computers use it? <ChevronDown/></summary><p>Yes. One computer hosts the API and SQLite database; other terminals connect over the store's private local network.</p></details><details><summary>What can I import? <ChevronDown/></summary><p>CSV, Excel XLS/XLSX, Word DOCX, PDF, TXT and POSManager's custom POSM format. Imports are previewed before products are created.</p></details><details><summary>Can I expose the API to the internet? <ChevronDown/></summary><p>The current API is intended for a trusted private store network. Do not expose its HTTP port publicly or configure router port forwarding.</p></details></div></section>
+    <footer><div className="wrap foot"><a className="brand" href="#"><i><Store size={18}/></i>POS<span>Manager</span></a><p>Practical tools for running your store.</p><div><a href="https://github.com/Agbabina/POSManager">GitHub</a><a href={releases}>Downloads</a><a href="https://github.com/Agbabina/POSManager/issues">Support</a></div><small>© {new Date().getFullYear()} POSManager</small></div></footer>
+  </main>;
+}
