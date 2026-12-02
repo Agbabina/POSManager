@@ -239,6 +239,18 @@ namespace POSManager.Infrastructure.Persistence.Migrations
                 {
                     b.Navigation("Products");
                 });
+            modelBuilder.Entity("POSManager.Core.Entities.Project", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("TEXT");
+                    b.Property<DateTime?>("LastRunAt").HasColumnType("TEXT");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(120).HasColumnType("TEXT");
+                    b.Property<string>("Source").IsRequired().HasMaxLength(20000).HasColumnType("TEXT");
+                    b.Property<DateTime>("UpdatedAt").HasColumnType("TEXT");
+                    b.HasKey("Id");
+                    b.HasIndex("Name").IsUnique();
+                    b.ToTable("Projects");
+                });
 #pragma warning restore 612, 618
         }
     }
