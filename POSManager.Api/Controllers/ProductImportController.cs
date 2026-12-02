@@ -26,8 +26,18 @@ public sealed class ProductImportController(
         if (!allowed.Contains(extension)) return BadRequest(new { message = "Supported formats: CSV, XLS, XLSX, DOCX, PDF, TXT and POSM." });
         try
         {
-            await using var stream = file.OpenReadStream();
-            var preview = await importer.PreviewAsync(stream, file.FileName);
+            ImportPreview preview;
+            if (extension == ".posm")
+            {
+                using var reader = new StreamReader(file.OpenReadStream());
+                var content = await reader.ReadToEndAsync();
+                preview = await importer.PreviewAsync(Stream.Null, file.FileName, NormalizePosm(content));
+            }
+            else
+            {
+                await using var stream = file.OpenReadStream();
+                preview = await importer.PreviewAsync(stream, file.FileName);
+            }
             var existing = await products.GetAllAsync();
             preview = importer.MarkExistingDuplicates(preview.Token, existing.Select(x => x.Barcode), existing.Select(x => x.PLU));
             return Ok(preview);
@@ -45,7 +55,7 @@ public sealed class ProductImportController(
         if (string.IsNullOrWhiteSpace(request.Content)) return BadRequest(new { message = "Paste POSM content first." });
         try
         {
-            var preview = await importer.PreviewAsync(Stream.Null, string.IsNullOrWhiteSpace(request.FileName) ? "products.posm" : request.FileName, request.Content);
+            var preview = await importer.PreviewAsync(Stream.Null, string.IsNullOrWhiteSpace(request.FileName) ? "products.posm" : request.FileName, NormalizePosm(request.Content));
             var existing = await products.GetAllAsync();
             preview = importer.MarkExistingDuplicates(preview.Token, existing.Select(x => x.Barcode), existing.Select(x => x.PLU));
             return Ok(preview);
@@ -122,6 +132,58 @@ public sealed class ProductImportController(
         foreach (var id in batch.ProductIds)
             if (await products.DeactivateAsync(id)) rolledBack++;
         return Ok(new { batchId, deactivated = rolledBack, message = "Imported products were deactivated. Historical sales remain intact." });
+    }
+
+    // POSM accepts either JSON or a compact, one-product-per-line format:
+    // Cola 50cl | barcode=123 | cost=600 | price=800 | stock=24 | category=Drinks
+    private static string NormalizePosm(string content)
+    {
+        var trimmed = content.Trim();
+        if (trimmed.StartsWith("{", StringComparison.Ordinal) || trimmed.StartsWith("[", StringComparison.Ordinal))
+            return content;
+
+        var products = new List<Dictionary<string, string>>();
+        foreach (var line in content.Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (string.IsNullOrWhiteSpace(line) || line.StartsWith("#", StringComparison.Ordinal))
+                continue;
+
+            var fields = line.Split('|', StringSplitOptions.TrimEntries);
+            var name = fields[0].Trim().Trim('"');
+            if (string.IsNullOrWhiteSpace(name))
+                throw new InvalidDataException("Each POSM product line must start with a product name.");
+
+            var product = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["name"] = name
+            };
+
+            foreach (var field in fields.Skip(1))
+            {
+                var separator = field.IndexOf('=');
+                if (separator <= 0)
+                    throw new InvalidDataException($"Invalid POSM field '{field}'. Use key=value, for example price=800.");
+
+                var key = field[..separator].Trim().ToLowerInvariant();
+                var value = field[(separator + 1)..].Trim().Trim('"');
+                key = key switch
+                {
+                    "price" => "sellingPrice",
+                    "cost" => "purchasePrice",
+                    "stock" or "qty" => "quantityInStock",
+                    "quick" => "isQuickAccess",
+                    _ => key
+                };
+                product[key] = value;
+            }
+
+            products.Add(product);
+        }
+
+        if (products.Count == 0)
+            throw new InvalidDataException("Add at least one product line to your POSM content.");
+
+        return System.Text.Json.JsonSerializer.Serialize(new { products });
     }
 
     private static string Escape(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
