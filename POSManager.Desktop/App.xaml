@@ -3,15 +3,15 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <SolidColorBrush x:Key="AccentBrush" Color="#2563EB"/>
-        <SolidColorBrush x:Key="AccentHoverBrush" Color="#1D4ED8"/>
-        <SolidColorBrush x:Key="AccentSoftBrush" Color="#EFF6FF"/>
-        <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F3F6FB"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#3563E9"/>
+        <SolidColorBrush x:Key="AccentHoverBrush" Color="#244BC7"/>
+        <SolidColorBrush x:Key="AccentSoftBrush" Color="#EDF2FF"/>
+        <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F4F7FC"/>
         <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF"/>
-        <SolidColorBrush x:Key="SidebarBrush" Color="#101C35"/>
+        <SolidColorBrush x:Key="SidebarBrush" Color="#172747"/>
         <SolidColorBrush x:Key="TextBrush" Color="#172033"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#738099"/>
-        <SolidColorBrush x:Key="BorderBrush" Color="#E5EAF2"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#687895"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="#DFE6F1"/>
         <SolidColorBrush x:Key="DangerBrush" Color="#DC2626"/>
         <FontFamily x:Key="AppFontFamily">Space Grotesk</FontFamily>
         <Style TargetType="Button">
