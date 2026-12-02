@@ -61,7 +61,7 @@
                     </Grid.RowDefinitions>
                     <StackPanel>
                         <TextBlock Text="Write products your way" FontSize="16" FontWeight="Bold" Foreground="#14213D"/>
-                        <TextBlock Text="POSM uses readable JSON with a products array. You can paste multiple products at once." Foreground="#64748B" Margin="0,5,0,10"/>
+                        <TextBlock Text="One product per line. Use name | price=800 | cost=600 | stock=20 | category=Drinks. JSON is also supported." Foreground="#64748B" Margin="0,5,0,10" TextWrapping="Wrap"/>
                     </StackPanel>
                     <TextBox x:Name="PosmEditor" Grid.Row="1" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" FontFamily="Consolas" FontSize="13" Padding="14" Background="#101B30" Foreground="#DCEBFF" BorderThickness="0"/>
                     <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
