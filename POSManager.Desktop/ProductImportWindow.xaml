@@ -1,0 +1,88 @@
+<Window x:Class="POSManager.Desktop.ProductImportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="POSManager | Product Import Centre" Height="820" Width="1180"
+        MinHeight="650" MinWidth="900" WindowStartupLocation="CenterOwner"
+        Background="#F4F7FC" FontFamily="Segoe UI">
+    <Grid Margin="26">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Margin="0,0,0,18">
+            <TextBlock Text="PRODUCT IMPORT CENTRE" Foreground="#64748B" FontSize="11" FontWeight="Bold"/>
+            <TextBlock Text="Bring your inventory into POSManager" Foreground="#14213D" FontSize="26" FontWeight="Bold" Margin="0,5,0,3"/>
+            <TextBlock Text="Import files or paste your own POSM product format. Review every row before creating products." Foreground="#64748B" FontSize="13"/>
+        </StackPanel>
+        <TabControl Grid.Row="1" x:Name="ImportTabs">
+            <TabItem Header="Upload a file">
+                <Grid Margin="16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Border Background="White" BorderBrush="#DCE4F0" BorderThickness="1" CornerRadius="12" Padding="20">
+                        <StackPanel>
+                            <TextBlock Text="Select an inventory document" FontSize="16" FontWeight="Bold" Foreground="#14213D"/>
+                            <TextBlock Text="CSV · Excel XLS/XLSX · Word DOCX · PDF · TXT · POSM" Foreground="#64748B" Margin="0,5,0,14"/>
+                            <DockPanel>
+                                <Button x:Name="ChooseFileButton" Content="Choose file…" Width="150" Height="40" Click="ChooseFile_Click" Background="#244F9E" Foreground="White" BorderThickness="0"/>
+                                <TextBlock x:Name="SelectedFileText" Text="No file selected" VerticalAlignment="Center" Margin="14,0,0,0" Foreground="#64748B"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,12">
+                        <Button Content="Preview import" Width="150" Height="38" Click="PreviewFile_Click" Background="#14213D" Foreground="White" BorderThickness="0"/>
+                        <Button Content="Download error report" Width="190" Height="38" Margin="10,0,0,0" Click="DownloadErrors_Click" IsEnabled="False" x:Name="DownloadErrorsButton"/>
+                    </StackPanel>
+                    <DataGrid Grid.Row="2" x:Name="PreviewGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" Background="White" BorderBrush="#DCE4F0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Row" Binding="{Binding Row}" Width="55"/>
+                            <DataGridTextColumn Header="Product" Binding="{Binding Product.Name}" Width="2*"/>
+                            <DataGridTextColumn Header="Barcode" Binding="{Binding Product.Barcode}" Width="*"/>
+                            <DataGridTextColumn Header="Cost" Binding="{Binding Product.PurchasePrice, StringFormat=N2}" Width="90"/>
+                            <DataGridTextColumn Header="Selling price" Binding="{Binding Product.SellingPrice, StringFormat=N2}" Width="105"/>
+                            <DataGridTextColumn Header="Stock" Binding="{Binding Product.QuantityInStock}" Width="70"/>
+                            <DataGridTextColumn Header="Category" Binding="{Binding Product.Category}" Width="*"/>
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90"/>
+                            <DataGridTextColumn Header="Issue" Binding="{Binding Error}" Width="2*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Custom POSM format">
+                <Grid Margin="16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Write products your way" FontSize="16" FontWeight="Bold" Foreground="#14213D"/>
+                        <TextBlock Text="POSM uses readable JSON with a products array. You can paste multiple products at once." Foreground="#64748B" Margin="0,5,0,10"/>
+                    </StackPanel>
+                    <TextBox x:Name="PosmEditor" Grid.Row="1" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" FontFamily="Consolas" FontSize="13" Padding="14" Background="#101B30" Foreground="#DCEBFF" BorderThickness="0"/>
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
+                        <Button Content="Load example" Width="130" Height="38" Click="LoadExample_Click"/>
+                        <Button Content="Preview POSM" Width="145" Height="38" Margin="10,0,0,0" Click="PreviewText_Click" Background="#14213D" Foreground="White" BorderThickness="0"/>
+                        <Button Content="Download error report" Width="190" Height="38" Margin="10,0,0,0" Click="DownloadErrors_Click" IsEnabled="False" x:Name="DownloadTextErrorsButton"/>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Import history">
+                <Grid Margin="16">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Button Content="Refresh history" Width="140" Height="36" HorizontalAlignment="Left" Click="RefreshHistory_Click"/>
+                    <Button Content="Rollback selected batch" Width="190" Height="36" Margin="152,0,0,0" HorizontalAlignment="Left" Click="RollbackBatch_Click" Background="#FEE2E2" Foreground="#B91C1C" BorderThickness="0"/>
+                    <DataGrid x:Name="HistoryGrid" Grid.Row="1" Margin="0,12,0,0" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" Background="White" BorderBrush="#DCE4F0"/>
+                </Grid>
+            </TabItem>
+        </TabControl>
+        <DockPanel Grid.Row="2" Margin="0,14,0,0">
+            <TextBlock x:Name="StatusText" Text="Ready. Existing checkout and sales workflows are not modified by product imports." Foreground="#64748B" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            <Button x:Name="ConfirmButton" Content="Confirm and create products" Width="230" Height="44" DockPanel.Dock="Right" Click="ConfirmImport_Click" IsEnabled="False" Background="#16804A" Foreground="White" BorderThickness="0" FontWeight="Bold"/>
+        </DockPanel>
+    </Grid>
+</Window>

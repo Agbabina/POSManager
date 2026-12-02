@@ -1,4 +1,5 @@
 using System.Net.Http;
+using System.IO;
 using System.Net.Http.Json;
 using System.Text.Json;
 using POSManager.Desktop.Models;
@@ -8,6 +9,7 @@ namespace POSManager.Desktop.Services;
 public sealed class PosApiClient
 {
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(5) };
+    private readonly HttpClient _importHttp = new() { Timeout = TimeSpan.FromSeconds(90) };
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     public string BaseUrl { get; private set; } = "http://localhost:5080/";
 
@@ -21,6 +23,7 @@ public sealed class PosApiClient
             throw new ArgumentException("Enter a valid HTTP or HTTPS API address.");
         BaseUrl = uri.ToString();
         _http.BaseAddress = uri;
+        _importHttp.BaseAddress = uri;
     }
 
     private async Task<T> Read<T>(HttpResponseMessage response)
@@ -104,6 +107,35 @@ public sealed class PosApiClient
         var response = await _http.DeleteAsync($"api/Product/{id}");
         await EnsureSuccess(response);
     }
+    public async Task<ImportPreviewDto> PreviewProductImportAsync(string filePath)
+    {
+        using var form = new MultipartFormDataContent();
+        await using var stream = File.OpenRead(filePath);
+        using var file = new StreamContent(stream);
+        file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
+        form.Add(file, "file", Path.GetFileName(filePath));
+        return await Read<ImportPreviewDto>(await _importHttp.PostAsync("api/products/import/preview", form));
+    }
+    public async Task<ImportPreviewDto> PreviewProductImportTextAsync(string content)
+    {
+        var response = await _importHttp.PostAsJsonAsync("api/products/import/preview-text", new { content, fileName = "products.posm" }, JsonOptions);
+        return await Read<ImportPreviewDto>(response);
+    }
+    public async Task<ImportConfirmResultDto> ConfirmProductImportAsync(string token) =>
+        await Read<ImportConfirmResultDto>(await _importHttp.PostAsJsonAsync("api/products/import/confirm", new { token }, JsonOptions));
+    public async Task<List<ImportBatchDto>> GetProductImportHistoryAsync() => await Read<List<ImportBatchDto>>(await _importHttp.GetAsync("api/products/import/history"));
+    public async Task RollbackProductImportAsync(string batchId)
+    {
+        var response = await _importHttp.PostAsync($"api/products/import/{Uri.EscapeDataString(batchId)}/rollback", null);
+        await EnsureSuccess(response);
+    }
+    public async Task<byte[]> DownloadProductImportErrorsAsync(string token)
+    {
+        using var response = await _importHttp.GetAsync($"api/products/import/preview/{Uri.EscapeDataString(token)}/errors.csv");
+        if (!response.IsSuccessStatusCode) await Read<object>(response);
+        return await response.Content.ReadAsByteArrayAsync();
+    }
+
     public async Task DeleteCategoryAsync(int id)
     {
         var response = await _http.DeleteAsync($"api/Category/{id}");

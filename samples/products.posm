@@ -1,0 +1,23 @@
+{
+  "products": [
+    {
+      "name": "Coca-Cola 50cl",
+      "barcode": "1234567890123",
+      "plu": "DRK-001",
+      "purchasePrice": 600,
+      "sellingPrice": 800,
+      "quantityInStock": 50,
+      "category": "Drinks",
+      "isQuickAccess": true
+    },
+    {
+      "name": "Chocolate Biscuit",
+      "barcode": "1234567890456",
+      "purchasePrice": 300,
+      "sellingPrice": 500,
+      "quantityInStock": 30,
+      "category": "Snacks",
+      "isQuickAccess": false
+    }
+  ]
+}
