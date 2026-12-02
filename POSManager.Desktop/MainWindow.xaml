@@ -351,14 +351,19 @@
                         </Grid.RowDefinitions>
 
                         <!-- Form: a real 4-column grid, so fields line up and never overlap. -->
-                        <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,12">
+                        <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="14" Padding="18" Margin="0,0,0,14">
                             <StackPanel>
+                                <StackPanel Margin="0,0,0,14">
+                                    <TextBlock Text="PRODUCT DETAILS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                                    <TextBlock Text="Create a product or update the selected item" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,2"/>
+                                    <TextBlock Text="Add the essentials first. Barcode and PLU are optional, but help cashiers find items faster." FontSize="10" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="1.2*"/>
+                                        <ColumnDefinition Width="1.1*"/>
+                                        <ColumnDefinition Width="0.85*"/>
+                                        <ColumnDefinition Width="1.15*"/>
                                     </Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
@@ -574,10 +579,16 @@
                             </Grid.RowDefinitions>
                             <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
                                 <DockPanel>
-                                    <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
-                                        <TextBlock Text="Low stock watch" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
-                                        <Button Content="Refresh" HorizontalAlignment="Right" Click="RefreshInventory_Click"/>
-                                    </Grid>
+                                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                        <Grid Margin="0,0,0,8">
+                                            <StackPanel>
+                                                <TextBlock Text="Stock health" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Products with the lowest quantities · refreshes with inventory" FontSize="10" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
+                                            </StackPanel>
+                                            <Button Content="Refresh" HorizontalAlignment="Right" VerticalAlignment="Top" Click="RefreshInventory_Click"/>
+                                        </Grid>
+                                        <Canvas x:Name="InventoryStockChart" Height="112" ClipToBounds="True" SizeChanged="InventoryStockChart_SizeChanged"/>
+                                    </StackPanel>
                                     <DataGrid x:Name="LowStockGrid">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="PRODUCT" Binding="{Binding ProductName}" Width="*"/>
